@@ -1,7 +1,7 @@
 # Club HD 2026: base compartida de las interfaces
 
-`data/Club HD 2026.sqlite` es la copia de consulta preparada para V1 y V2.
-Se construye a partir de `data/catalog.sqlite`, que permanece intacta.
+`data/Club HD 2026.sqlite` es la única base editable del actualizador y de la
+exportación de V1 y V2. No se construye una segunda SQLite.
 `scripts/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
 una única exportación comprimida con gzip y codificada en Base64 para ambas
 interfaces. Abra el `index.html` de la raíz y elija V1 o V2: el catálogo carga
@@ -44,18 +44,16 @@ La fuente conservó el mismo SHA-256 antes y después de copiarla.
 
 ## Volver a generar
 
-`scripts/build_gui_catalog.py` realiza la copia desde una conexión SQLite de
-solo lectura. Se niega a reemplazar un archivo de salida existente. Para una
-nueva generación se puede indicar otro nombre con `--output`.
-
-Esta es una base de consulta para las interfaces. Los comandos actuales de
-actualización mantienen su base de origen; no se han redirigido automáticamente
-a este esquema reducido. Después de preparar una nueva copia de consulta,
-regenere su exportación con:
+Después de actualizar la única base y cerrar el escritor:
 
 ```powershell
-python scripts/export_embedded_catalog.py
+python -B scripts/prepare_database.py
 ```
+
+El comando prepara el mismo archivo y regenera `shared/catalog-embedded.js`.
+`build_gui_catalog.py` se conserva como alias del exportador: ya no copia tablas
+ni crea una SQLite de salida. El actualizador usa las mismas 21 tablas y sus
+columnas existentes, sin restaurar información de auditoría descartada.
 
 El exportador comprueba que la decodificación recupera exactamente los bytes
 originales y no modifica la SQLite. El navegador vuelve a verificar su SHA-256

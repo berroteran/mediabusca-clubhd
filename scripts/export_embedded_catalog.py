@@ -1,4 +1,6 @@
 """Export the GUI SQLite as one private, shared script for file:// browsing."""
+import sys
+sys.dont_write_bytecode = True
 import argparse
 import base64
 import gzip
@@ -7,20 +9,29 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sqlite3
+from single_database import DATABASE, validate_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=ROOT / 'data/Club HD 2026.sqlite')
+    parser.add_argument('--source', type=Path, default=DATABASE)
     parser.add_argument('--output', type=Path, default=ROOT / 'shared/catalog-embedded.js')
     args = parser.parse_args()
     source, output = args.source.resolve(), args.output.resolve()
+    if source != DATABASE.resolve():
+        parser.error('La única fuente es data/Club HD 2026.sqlite.')
     if source == output:
         parser.error('Source and output must be different files.')
     if not source.is_file():
         parser.error(f'Source does not exist: {source}')
+    connection = sqlite3.connect(source.as_uri()+'?mode=ro', uri=True)
+    try:
+        validate_schema(connection)
+    finally:
+        connection.close()
     if any(Path(str(source) + suffix).exists() for suffix in ('-wal', '-journal')):
         parser.error('Close the database writer before exporting; a journal is present.')
     database = source.read_bytes()
