@@ -1,0 +1,38 @@
+# Datos de cada instalación: nunca se publican.
+/private/
+/data/
+/imports/
+/exports/
+/shared/catalog-embedded.js
+
+# Secretos y configuraciones locales.
+.env
+.env.*
+*.token
+*-token.txt
+secrets.*
+credentials.*
+__pycache__/
+*.pyc
+
+# Bases SQLite y sus archivos auxiliares.
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+*.db-*
+*.sqlite-*
+
+# Una sola base local. No hay excepciones para bases personales o públicas.
+/personal/
+/evidence/
+/backups/
+**/data/
+**/target/
+
+# Capturas de páginas, logs y artefactos de ejecución.
+*.log
+*_files/
+
