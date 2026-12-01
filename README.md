@@ -1,61 +1,48 @@
-# MediaBusca ClubHD
+# MediaBusca Club-HD
 
-La única base de datos es **`data/Club HD 2026.sqlite`**. El actualizador escribe
-allí y el exportador genera **`shared/catalog-embedded.js`**, la exportación
-comprimida en gzip/Base64 que leen V1 y V2. No se crea una segunda SQLite.
+Explora el catálogo de películas de Club-HD, descubre títulos y encuentra los
+que te interesan desde una sola página.
 
-## Consultar
+![Pantalla de inicio de MediaBusca: elige la versión clásica V1 o la moderna V2](assets/landing/pantalla-inicio.png)
 
-Abra `index.html` con doble clic y elija V1 o V2. No necesita instalar nada,
-seleccionar archivos ni ejecutar un servidor. Cada pestaña consulta en memoria
-la misma exportación de solo lectura. Las imágenes y vídeos externos requieren
-conexión. El navegador debe admitir WebAssembly, DecompressionStream y Web Crypto.
+## ¿Qué puedes hacer?
 
-## Actualizar
+- Recorrer las películas por letras y categorías.
+- Filtrar por género, calidad, edición o puntuación IMDb.
+- Consultar fichas con sinopsis, reparto y puntuaciones cuando estén disponibles.
+- Descubrir películas a través de sus actores, sagas y colecciones.
+- Abrir los enlaces a las publicaciones de cada película en Club-HD.
 
-El proceso de actualización es independiente de las interfaces:
+Si el catálogo incluye la información de tu biblioteca, la sección **Lo tengo**
+permite ver cuáles películas están disponibles en ella, según su resolución.
 
-```powershell
-.\Actualizar-Datos.bat sync-jellyfin --url <URL> --parent-id <ID> --token-file private\Jellyfin-token.txt
-```
+## Dos versiones, el mismo catálogo
 
-El launcher fija `data/Club HD 2026.sqlite`, rechaza otra base, actualiza y luego
-regenera la exportación compartida. Si falla la actualización no exporta datos.
-Para exportar después de una modificación manual y con el escritor cerrado:
+En la pantalla de inicio puedes elegir cómo prefieres navegar:
 
-```powershell
-python -B scripts/prepare_database.py
-```
+- **V1 · Clásica:** listas compactas para tener muchos títulos a la vista.
+- **V2 · Moderna:** una presentación visual con pósteres y fichas de películas.
 
-Recargue la pestaña para leer la nueva exportación. Los HTML nunca invocan el
-actualizador. Java 21 solo se requiere para ejecutar ese proceso independiente;
-Python se usa para exportar. Nada de esto se instala en el navegador.
+Las dos versiones muestran el mismo catálogo. Elige la que te resulte más cómoda.
 
-## Esquema
+## Cómo empezar
 
-Se conservan las 21 tablas y columnas de la base reducida, sin agregar tablas,
-columnas ni auditorías. Contiene películas, enlaces, reparto, presentación,
-categorías, colecciones, premios, vídeos y disponibilidad Jellyfin. Véase
-[base compartida](docs/GUI_CATALOG.md).
+1. Abre la carpeta de una copia del catálogo preparada con sus datos.
+2. Haz doble clic en **index.html** para abrir la pantalla de inicio.
+3. Elige **Clásica** o **Moderna** y espera a que termine de cargar el catálogo.
 
-Las actualizaciones guardan únicamente los campos utilizados por las interfaces.
-Las operaciones antiguas de auditoría, títulos alternativos, migración de esquema
-y reclasificación global están retiradas. Las categorías existentes se conservan;
-la categoría TMDb se actualiza con el dato recibido del proveedor. No se recuperan
-países, compañías, palabras clave, historial ni evidencias descartadas.
+Para consultar no necesitas instalar programas: basta con un navegador actual.
+Las imágenes, los vídeos externos y las publicaciones de Club-HD necesitan
+conexión a Internet.
 
-«Lo tengo» se calcula por película **y resolución**: tener 1080p no marca 4K.
-Las dos interfaces usan las mismas relaciones `jellyfin_*`.
+## Si descargaste este repositorio
 
-## Estructura y privacidad
+Aquí están la aplicación y las imágenes de presentación. **Los datos del
+catálogo no están incluidos en GitHub.** Para ver las películas necesitas una
+copia preparada que los incluya; descargar solamente el código no es suficiente.
 
-- `data/Club HD 2026.sqlite`: única fuente editable, excluida de Git.
-- `shared/catalog-embedded.js`: exportación derivada compartida, excluida de Git.
-- `shared/`: lector SQLite WebAssembly y consultas comunes.
-- `v1/` y `v2/`: interfaces web.
-- `catalog-classifier/`: actualizador independiente.
-- `scripts/`: exportación y mantenimiento del catálogo existente.
+## Para quienes mantienen el proyecto
 
-Las credenciales permanecen en `private/`. La carpeta llamada `github` no autoriza
-publicar datos privados. No se deben añadir bases, exportaciones privadas,
-credenciales ni respaldos al seguimiento de Git.
+La información técnica está en la [guía de arquitectura](docs/ARCHITECTURE.md),
+la [guía de datos compartidos](docs/GUI_CATALOG.md) y la
+[documentación del actualizador](catalog-classifier/README.md).
