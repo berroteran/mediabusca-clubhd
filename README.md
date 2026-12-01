@@ -13,8 +13,8 @@ que te interesan desde una sola página.
 - Descubrir películas a través de sus actores, sagas y colecciones.
 - Abrir los enlaces a las publicaciones de cada película en Club-HD.
 
-Si el catálogo incluye la información de tu biblioteca, la sección **Lo tengo**
-permite ver cuáles películas están disponibles en ella, según su resolución.
+La sección **Lo tengo** muestra las películas y resoluciones marcadas como
+disponibles en el catálogo compartido. Las marcas son las mismas en V1 y V2.
 
 ## Dos versiones, el mismo catálogo
 
@@ -27,7 +27,7 @@ Las dos versiones muestran el mismo catálogo. Elige la que te resulte más cóm
 
 ## Cómo empezar
 
-1. Abre la carpeta de una copia del catálogo preparada con sus datos.
+1. Descarga el repositorio desde **Code → Download ZIP** y extrae la carpeta completa.
 2. Haz doble clic en **index.html** para abrir la pantalla de inicio.
 3. Elige **Clásica** o **Moderna** y espera a que termine de cargar el catálogo.
 
@@ -35,11 +35,13 @@ Para consultar no necesitas instalar programas: basta con un navegador actual.
 Las imágenes, los vídeos externos y las publicaciones de Club-HD necesitan
 conexión a Internet.
 
-## Si descargaste este repositorio
+## El catálogo viene incluido
 
-Aquí están la aplicación y las imágenes de presentación. **Los datos del
-catálogo no están incluidos en GitHub.** Para ver las películas necesitas una
-copia preparada que los incluya; descargar solamente el código no es suficiente.
+La descarga incluye los datos necesarios para consultar las películas en ambas
+versiones, con Jellyfin y las marcas de **Lo tengo**. Conserva la carpeta completa
+para que las páginas encuentren el catálogo y sus imágenes de presentación.
+
+La base SQLite original y los tokens de acceso permanecen fuera del repositorio.
 
 ## Para quienes mantienen el proyecto
 

@@ -1,9 +1,8 @@
-# Datos de cada instalación: nunca se publican.
+# Archivos locales de cada instalación; la exportación compartida sí se publica.
 /private/
 /data/
 /imports/
 /exports/
-/shared/catalog-embedded.js
 
 # Secretos y configuraciones locales.
 .env

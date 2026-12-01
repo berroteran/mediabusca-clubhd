@@ -1,4 +1,4 @@
-"""Export the GUI SQLite as one private, shared script for file:// browsing."""
+"""Export the canonical SQLite as the shared catalog included for file:// browsing."""
 import sys
 sys.dont_write_bytecode = True
 import argparse
@@ -49,7 +49,7 @@ def main():
     metadata = dict(format='sqlite-gzip-base64', name=source.stem,
                     fileName=source.name, databaseBytes=len(database),
                     gzipBytes=len(compressed), sha256=digest)
-    script = ('/* Private catalog export. Regenerate with scripts/export_embedded_catalog.py. */\n'
+    script = ('/* Shared catalog export. Regenerate with scripts/export_embedded_catalog.py. */\n'
               'window.MediaBuscaEmbeddedCatalog=Object.freeze('
               + json.dumps(dict(**metadata, chunks=chunks), ensure_ascii=True, separators=(',', ':'))
               + ');\n')

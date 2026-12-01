@@ -16,6 +16,10 @@ El flujo es:
 Ambas páginas incluyen el mismo script compartido y utilizan
 `shared/catalog-data.js`. No tienen bases editables independientes. La
 exportación es derivada y requiere regeneración al cambiar la fuente.
+`shared/catalog-embedded.js` se publica junto con las interfaces, incluidos los
+datos Jellyfin y «Lo tengo». La SQLite original y las credenciales permanecen
+locales y excluidas de Git. La descarga del repositorio contiene lo necesario
+para consultar ambas versiones abriendo `index.html`.
 
 El esquema y las relaciones son los de la base reducida. Jellyfin guarda solo
 identificadores, resoluciones y coincidencias; los datos necesarios para realizar

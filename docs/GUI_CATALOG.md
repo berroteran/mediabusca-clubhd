@@ -57,8 +57,10 @@ columnas existentes, sin restaurar información de auditoría descartada.
 
 El exportador comprueba que la decodificación recupera exactamente los bytes
 originales y no modifica la SQLite. El navegador vuelve a verificar su SHA-256
-antes de consultar. El JavaScript generado contiene datos privados y está
-excluido de Git. No se debe publicar sin preparar expresamente una versión pública.
+antes de consultar. El JavaScript generado se incluye en Git por autorización
+del propietario, con el catálogo, los identificadores Jellyfin y las marcas de
+«Lo tengo». Así, descargar el repositorio permite abrir ambas versiones sin
+preparar datos adicionales. La SQLite original y los tokens siguen excluidos.
 
 El catálogo exportado funciona sin conexión; las imágenes y vídeos externos
 necesitan conexión. Se requiere un navegador actual con WebAssembly,
