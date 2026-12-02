@@ -23,9 +23,9 @@ CREATE TABLE "jellyfin_movie"("jellyfin_item_id" TEXT PRIMARY KEY);
 
 CREATE TABLE "jellyfin_movie_quality"("jellyfin_item_id" TEXT NOT NULL,"quality" TEXT NOT NULL,PRIMARY KEY("jellyfin_item_id","quality"),FOREIGN KEY("jellyfin_item_id") REFERENCES "jellyfin_movie"("jellyfin_item_id") ON UPDATE NO ACTION ON DELETE CASCADE);
 
-CREATE TABLE "links"("id" INTEGER PRIMARY KEY,"link" TEXT NOT NULL,"extracted_title" TEXT,"release_year" INTEGER,"variant" TEXT,"quality" TEXT,"method" TEXT,"dual_audio" INTEGER,"movie_id" INTEGER,UNIQUE(link),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
+CREATE TABLE "links"("id" INTEGER PRIMARY KEY,"link" TEXT NOT NULL,"extracted_title" TEXT,"release_year" INTEGER,"variant" TEXT,"quality" TEXT,"method" TEXT,"dual_audio" INTEGER,"movie_id" INTEGER,is_pack INTEGER NOT NULL DEFAULT 0 CHECK (is_pack IN (0,1)),is_corto INTEGER NOT NULL DEFAULT 0 CHECK (is_corto IN (0,1)),UNIQUE(link),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
 
-CREATE TABLE "movie"("id" INTEGER PRIMARY KEY,"canonical_title" TEXT NOT NULL,"release_label" TEXT NOT NULL,"release_year" INTEGER NOT NULL,"imdb_id" TEXT,"tmdb_id" INTEGER,"match_status" TEXT);
+CREATE TABLE "movie"("id" INTEGER PRIMARY KEY,"canonical_title" TEXT NOT NULL,"release_label" TEXT NOT NULL,"release_year" INTEGER NOT NULL,"imdb_id" TEXT,"tmdb_id" INTEGER,"match_status" TEXT,original_title TEXT,tmdb_rating REAL CHECK (tmdb_rating BETWEEN 0 AND 10),tmdb_rating_date TEXT);
 
 CREATE TABLE "movie_award"("movie_id" INTEGER NOT NULL,"awarding_body" TEXT NOT NULL,"award_name" TEXT NOT NULL,"result" TEXT NOT NULL,PRIMARY KEY("movie_id","awarding_body","award_name","result"),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
 
@@ -35,8 +35,26 @@ CREATE TABLE "movie_category"("movie_id" INTEGER NOT NULL,"category_id" INTEGER 
 
 CREATE TABLE "movie_collection"("movie_id" INTEGER PRIMARY KEY,"tmdb_collection_id" INTEGER NOT NULL,"collection_name" TEXT NOT NULL,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
 
-CREATE TABLE "movie_metadata"("movie_id" INTEGER PRIMARY KEY,"original_language" TEXT,"genres" TEXT NOT NULL,"director_names" TEXT NOT NULL,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
+CREATE TABLE "movie_metadata"("movie_id" INTEGER PRIMARY KEY,"original_language" TEXT,"genres" TEXT NOT NULL,"director_names" TEXT NOT NULL,writer_names TEXT,director_credits TEXT,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
 
 CREATE TABLE "movie_presentation"("movie_id" INTEGER PRIMARY KEY,"poster_url" TEXT,"overview" TEXT,"overview_language" TEXT,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
 
 CREATE TABLE "movie_video"("movie_id" INTEGER NOT NULL,"provider" TEXT NOT NULL,"video_key" TEXT NOT NULL,"video_type" TEXT,"official" INTEGER NOT NULL,"language_code" TEXT,"published_at" TEXT,PRIMARY KEY("movie_id","provider","video_key"),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
+
+CREATE TRIGGER movie_details_identity_change
+AFTER UPDATE OF tmdb_id ON movie WHEN OLD.tmdb_id IS NOT NEW.tmdb_id
+BEGIN
+  UPDATE movie SET original_title=NULL,tmdb_rating=NULL,tmdb_rating_date=NULL WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER movie_writers_identity_change
+AFTER UPDATE OF tmdb_id ON movie WHEN OLD.tmdb_id IS NOT NEW.tmdb_id
+BEGIN
+  UPDATE movie_metadata SET writer_names=NULL WHERE movie_id=NEW.id;
+END;
+
+CREATE TRIGGER movie_directors_identity_change
+AFTER UPDATE OF tmdb_id ON movie WHEN OLD.tmdb_id IS NOT NEW.tmdb_id
+BEGIN
+  UPDATE movie_metadata SET director_credits=NULL WHERE movie_id=NEW.id;
+END;

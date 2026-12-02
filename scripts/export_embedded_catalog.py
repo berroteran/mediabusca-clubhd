@@ -19,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=DATABASE)
     parser.add_argument('--output', type=Path, default=ROOT / 'shared/catalog-embedded.js')
+    parser.add_argument('--scratch-dir', type=Path, help='Directorio local para el archivo temporal de exportación.')
     args = parser.parse_args()
     source, output = args.source.resolve(), args.output.resolve()
     if source != DATABASE.resolve():
@@ -53,10 +54,10 @@ def main():
               'window.MediaBuscaEmbeddedCatalog=Object.freeze('
               + json.dumps(dict(**metadata, chunks=chunks), ensure_ascii=True, separators=(',', ':'))
               + ');\n')
-    scratch = Path(os.environ['LOCALAPPDATA']) / 'Codex/scratch/club-hd-embedded-catalog-20261130'
-    scratch.mkdir(parents=True, exist_ok=True)
+    scratch = args.scratch_dir.absolute() if args.scratch_dir else Path(os.environ['LOCALAPPDATA']) / 'Codex/scratch/club-hd-embedded-catalog-20261130'
     if scratch.resolve() != scratch.absolute() or scratch.is_symlink():
         raise RuntimeError('The scratch path must not redirect to another directory.')
+    scratch.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=scratch, suffix='.js', delete=False) as staged:
         temporary = Path(staged.name)

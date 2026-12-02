@@ -21,6 +21,52 @@
 }
 .detail-imdb { background: #f5c518; border-color: #f5c518; color: #171717; }
 .detail-imdb:hover { background: #ffda4a; border-color: #ffda4a; }
+.detail-tmdb { background: #0d3b3b; border-color: #419d91; color: #baf8ec; }
+.detail-tmdb:hover { background: #165050; border-color: #baf8ec; }
+.detail-body { min-width: 0; }
+.movie-poster-link { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.movie-poster-link:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.detail-body .detail-overview { max-width: none; }
+.detail-sidebar { display: grid; align-self: start; gap: 1rem; min-width: 0; }
+.detail-metadata { width: 100%; border: 1px solid var(--line); border-spacing: 0; border-radius: .45rem; background: var(--surface2); font-size: .8rem; overflow-wrap: anywhere; }
+.detail-metadata th, .detail-metadata td { padding: .55rem; vertical-align: top; text-align: left; }
+.detail-metadata th { width: 5.25rem; white-space: nowrap; color: var(--muted); font-weight: 650; }
+.detail-metadata .director-name { display: block; font-size: 1rem; font-weight: 650; }
+.director-link { color: #c9e8ff; text-underline-offset: .15em; }
+.director-link:hover { color: #fff; }
+.director-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.director-profile { grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr); margin-top: 1rem; }
+.director-profile h1 { margin: .1rem 0 .5rem; overflow-wrap: anywhere; }
+.detail-metadata tr + tr > * { border-top: 1px solid var(--line); }
+.detail-metadata .chips { margin: 0; gap: .3rem; }
+.detail-metadata .genre-link { min-height: 1.65rem; padding: .1rem .4rem; font-size: .75rem; }
+.detail-awards { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.detail-awards li { display: grid; gap: .15rem; }
+.detail-awards strong { color: #ffe0a0; }
+.detail-body > .section h2 { margin: 0 0 .65rem; }
+.movie-detail .person-card { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.movie-detail .person-card img, .movie-detail .person-placeholder { flex-shrink: 0; }
+.movie-detail .main-cast .person-card img,
+.movie-detail .main-cast .person-placeholder { width: 3.6rem; height: 3.6rem; }
+.movie-detail .person-placeholder { display: grid; place-items: center; padding: .12rem; overflow: hidden; font-size: .6rem; line-height: 1.1; text-align: center; }
+.detail-imdb { flex-wrap: wrap; }
+.detail-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .6rem; }
+.detail-title { flex: 1 1 24rem; min-width: 0; }
+.detail-title h1 { margin: .1rem 0 .35rem; }
+.detail-title .detail-original-title { margin: 0; color: var(--muted); font-size: .85rem; }
+.detail-ratings { display: flex; align-items: flex-start; gap: 1rem; flex: 0 0 auto; margin-left: auto; }
+.detail-rating { display: grid; justify-items: center; gap: .3rem; color: var(--text); text-decoration: none; }
+.rating-label { color: var(--muted); font-size: .7rem; font-weight: 750; letter-spacing: .07em; }
+.rating-number { display: inline-flex; align-items: center; min-height: 3rem; gap: .2rem; font-size: 1.2rem; white-space: nowrap; }
+.rating-star { color: #f5c518; margin-right: .15rem; font-size: 1.6rem; }
+.rating-scale { color: var(--muted); font-size: .9rem; }
+.tmdb-score-ring { display: grid; place-items: center; width: 3rem; height: 3rem; padding: .22rem; border-radius: 50%; background: conic-gradient(var(--score-color) var(--score), #28343b 0); }
+.tmdb-score-ring strong { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #081c22; font-size: .85rem; }
+.detail-rating:hover .rating-label { color: var(--text); text-decoration: underline; }
+.detail-rating:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: .2rem; }
+.detail-club-options { margin-top: 1rem; }
+.detail-club-options h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.detail-club-options .button { max-width: 100%; overflow-wrap: anywhere; }
 .imdb-icon {
   flex: 0 0 auto;
   border-radius: .2rem;

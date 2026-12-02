@@ -37,6 +37,18 @@ window.startCatalogV2 = function() {
   const catalogPageSize = 48;
   const state = {category: 'ALL', page: 0, initial: '', edition: '', quality: '', genre: '', rating: '', library: ''};
   const movies = Object.values(catalog.movies);
+  const directorsById = new Map();
+  for (const movie of movies) {
+    for (const credit of movie.directorCredits || []) {
+      if (!Number.isInteger(credit.personId) || credit.personId <= 0) continue;
+      if (!directorsById.has(credit.personId)) directorsById.set(credit.personId, {
+        id: credit.personId, name: credit.name, profileImageUrl: credit.profileImageUrl, movieIds: new Set(),
+      });
+      const director = directorsById.get(credit.personId);
+      director.movieIds.add(Number(movie.id));
+      if (!director.profileImageUrl && credit.profileImageUrl) director.profileImageUrl = credit.profileImageUrl;
+    }
+  }
   const linksByMovie = new Map();
   const publicationInfoByLink = new WeakMap();
   const sourceLinks = movie => linksByMovie.get(Number(movie.id)) || [];
@@ -63,6 +75,10 @@ window.startCatalogV2 = function() {
     image.onerror = () => image.replaceWith(element('div', {class: className + '-placeholder', text: 'Sin imagen'}));
     return image;
   };
+  const moviePoster = movie => element('a', {
+    class: 'movie-poster-link', href: '#/pelicula/' + movie.id,
+    'aria-label': 'Ver ficha de ' + movie.title,
+  }, poster(movie.posterUrl, 'Póster de ' + movie.title));
   const route = () => location.hash.replace(/^#/, '') || '/catalogo';
   const query = () => new URLSearchParams(route().split('?')[1] || '');
   const navigate = value => { location.hash = value; };
@@ -142,6 +158,12 @@ window.startCatalogV2 = function() {
     const crumbs = [{text: 'Catálogo', href: '#' + catalogRoute}];
     if (path.startsWith('/pelicula/')) crumbs.push({text: catalog.movies[path.slice(10)]?.title || 'Película'});
     else if (path.startsWith('/actor/')) crumbs.push({text: 'Actores', href: '#' + lastListing('/actores')}, {text: heading || 'Ficha de actor'});
+    else if (path.startsWith('/director/')) {
+      const origin = catalog.movies[query().get('pelicula')];
+      const director = directorsById.get(Number(path.slice(10)));
+      if (origin && director?.movieIds.has(Number(origin.id))) crumbs.push({text: origin.title, href: '#/pelicula/' + origin.id});
+      crumbs.push({text: heading || 'Ficha de director'});
+    }
     else if (path === '/actores') crumbs.push({text: 'Actores · Inicial ' + (query().get('inicial') || 'A')});
     else if (path === '/jellyfin') crumbs.push({text: 'Lo tengo'});
     else if (path === '/colecciones') {
@@ -213,13 +235,13 @@ window.startCatalogV2 = function() {
   function linkButtons(links) {
     return publicationLabels(links, true).map(({link, text}) => element('a', {
       class: 'button primary', ...clubDestination(link), title: link.sourceTitle,
-      text: 'Abrir en Club HD · ' + text + (link.jellyfinAvailable ? ' · ✓ La tengo' : ''),
+      text: 'Abrir en Club HD · ' + text + (link.jellyfinAvailable ? ' (✓ La tengo)' : ''),
     }));
   }
   function renderNavigation() {
     const current = route();
     const item = (label, href, active) => element('a', {class: 'nav-link ' + (active ? 'active' : ''), href, text: label, 'aria-current': active ? 'page' : null});
-    nav.replaceChildren(item('Catálogo', '#' + lastListing('/catalogo'), current.startsWith('/catalogo') || current.startsWith('/pelicula/')), item('Lo tengo', '#/jellyfin', current.startsWith('/jellyfin')), item('Actores', '#' + lastListing('/actores'), current.startsWith('/actor')), item('Colecciones', '#/colecciones', current.startsWith('/colecciones')), item('Obras cumbre', '#/directores', current.startsWith('/directores')));
+    nav.replaceChildren(item('Catálogo', '#' + lastListing('/catalogo'), current.startsWith('/catalogo') || current.startsWith('/pelicula/') || current.startsWith('/director/')), item('Lo tengo', '#/jellyfin', current.startsWith('/jellyfin')), item('Actores', '#' + lastListing('/actores'), current.startsWith('/actor')), item('Colecciones', '#/colecciones', current.startsWith('/colecciones')), item('Obras cumbre', '#/directores', current.startsWith('/directores')));
   }
   function filterLabel(label, input, defaultValue = '') {
     const active = input.value !== defaultValue && input.value !== '';
@@ -372,7 +394,7 @@ window.startCatalogV2 = function() {
       collections.length > 0 && element('a', {class: 'button card-collections', href: '#' + collectionsUrl,
         text: 'Colecciones', title: 'Ver colecciones de esta película', 'aria-label': 'Ver colecciones de ' + movie.title}));
     return element('article', {class: 'movie-card'},
-      poster(movie.posterUrl, 'Póster de ' + movie.title),
+      moviePoster(movie),
       element('div', {class: 'card-body'},
         element('h3', {text: movie.title}),
         character && element('p', {class: 'muted', text: character}),
@@ -436,9 +458,9 @@ window.startCatalogV2 = function() {
     }
 
     return [
-      ['Reparto principal', principal],
+      ['Reparto principal', principal, 'main-cast'],
       ['Resto del reparto', remaining],
-    ].filter(([, cards]) => cards.length).map(([heading, cards]) => element('section', {class: 'section'},
+    ].filter(([, cards]) => cards.length).map(([heading, cards, className]) => element('section', {class: 'section' + (className ? ' ' + className : '')},
       element('h2', {text: heading}),
       element('div', {class: 'cast-grid'}, ...cards)));
   }
@@ -448,16 +470,76 @@ window.startCatalogV2 = function() {
     const movie = catalog.movies[id]; if (!movie) return setView(element('p', {class: 'empty', text: 'Película no encontrada.'}));
     const name = 'movies-' + (Number(id) % manifest.movieChunkCount); const chunk = await load(name, 'data/' + name + '.js'); const detail = chunk.movies[id] || {}; if (disposed || requestedRoute !== route()) return;
     const imdb = movie.imdbId && element('a', {class: 'button detail-external detail-imdb', href: 'https://www.imdb.com/title/' + movie.imdbId + '/', target: '_blank', rel: 'noopener noreferrer'},
-      element('span', {class: 'imdb-icon', 'aria-hidden': 'true', text: 'IMDb'}),
-      element('span', {text: 'Ver en IMDb'}));
+      element('span', {class: 'imdb-icon', 'aria-hidden': 'true', text: 'IMDB'}),
+      element('span', {text: 'Ver en IMDB'}));
+    const tmdb = movie.tmdbId && element('a', {class: 'button detail-external detail-tmdb', href: 'https://www.themoviedb.org/movie/' + movie.tmdbId, target: '_blank', rel: 'noopener noreferrer', title: 'Ficha en The Movie Database'},
+      element('span', {text: 'Ver en TMDB'}));
     const trailer = detail.trailerYouTubeKey && element('a', {class: 'button detail-external detail-youtube', href: 'https://www.youtube.com/watch?v=' + detail.trailerYouTubeKey, target: '_blank', rel: 'noopener noreferrer'},
       element('span', {class: 'youtube-icon', 'aria-hidden': 'true'}),
       element('span', {text: 'Tráiler en YouTube'}));
+    const ratings = [];
+    if (Number.isFinite(movie.imdbRating)) {
+      ratings.push(element(movie.imdbId ? 'a' : 'div', {
+        class: 'detail-rating rating-imdb',
+        ...(movie.imdbId && {href: imdb.href, target: '_blank', rel: 'noopener noreferrer'}),
+        'aria-label': 'Puntaje IMDB: ' + movie.imdbRating.toFixed(1) + ' de 10',
+      }, element('span', {class: 'rating-label', text: 'IMDB'}),
+      element('span', {class: 'rating-number'}, element('span', {class: 'rating-star', 'aria-hidden': 'true', text: '★'}),
+        element('strong', {text: movie.imdbRating.toFixed(1)}), element('span', {class: 'rating-scale', text: '/10'}))));
+    }
+    if (Number.isFinite(movie.tmdbRating)) {
+      const percentage = Math.round(movie.tmdbRating * 10);
+      ratings.push(element(movie.tmdbId ? 'a' : 'div', {
+        class: 'detail-rating rating-tmdb',
+        ...(movie.tmdbId && {href: tmdb.href, target: '_blank', rel: 'noopener noreferrer'}),
+        title: movie.tmdbRatingDate ? 'Puntuación TMDB registrada el ' + movie.tmdbRatingDate : 'Puntuación de usuarios de TMDB',
+        'aria-label': 'Puntuación de usuarios de TMDB: ' + percentage + ' por ciento',
+      }, element('span', {class: 'rating-label', text: 'TMDB'}),
+      element('span', {class: 'tmdb-score-ring', style: '--score:' + percentage + '%;--score-color:' + (percentage >= 70 ? '#21d07a' : percentage >= 40 ? '#d2d531' : '#db2360')},
+        element('strong', {text: percentage + '%'}))));
+    }
     const genres = (movie.genres || []).map(genre => element('a', {
       class: 'chip genre-link', href: '#' + catalogRouteFor({genre}),
       'aria-label': 'Ver películas de género ' + genre, text: genre,
     }));
-    setView(element('article', {class: 'movie-detail'}, poster(movie.posterUrl, 'Póster de ' + movie.title), element('div', {class: 'detail-body'}, element('h1', {text: movie.title}), movie.imdbRating != null && element('p', {class: 'muted', text: 'IMDb ' + movie.imdbRating.toFixed(1)}), movie.jellyfinAvailable && element('span', {class: 'owned', title: 'Disponible en mi Biblioteca', text: '✓ La tengo'}), element('p', {text: detail.overview || 'Sin sinopsis registrada.'}), element('div', {class: 'link-list'}, ...linkButtons(detail.links || []), imdb, trailer), element('section', {class: 'section'}, element('h2', {text: 'Géneros'}), element('div', {class: 'chips'}, ...genres)), element('section', {class: 'section'}, element('h2', {text: 'Premios'}), (detail.awards || []).length ? element('div', {class: 'chips'}, ...detail.awards.map(award => element('span', {class: 'chip', text: award.body + ' · ' + award.name + ' (' + award.result + ')'}))) : element('p', {class: 'muted', text: 'Sin premios registrados.'})), ...castSections(detail.cast || []))));
+    const awards = (detail.awards || []).map(award => element('li', {},
+      element('strong', {text: award.body}),
+      element('span', {text: award.name + ' (' + award.result + ')'})));
+    const directorNames = (movie.directorCredits || []).length
+      ? movie.directorCredits.map(credit => element('a', {
+        class: 'director-name director-link', href: '#/director/' + credit.personId + '?pelicula=' + movie.id,
+        title: 'Ver películas dirigidas por ' + credit.name, text: credit.name,
+      }))
+      : (movie.directors || []).map(name => element('span', {class: 'director-name', text: name}));
+    const metadata = element('table', {class: 'detail-metadata', 'aria-label': 'Dirección, guion, géneros y premios'},
+      element('tbody', {},
+        element('tr', {},
+          element('th', {scope: 'row', text: 'Dirección'}),
+          element('td', {}, ...(directorNames.length ? directorNames : ['Sin dirección registrada.']))),
+        element('tr', {},
+          element('th', {scope: 'row', text: 'Guion'}),
+          element('td', {text: (movie.writers || []).join(' · ') || 'Sin guionistas registrados.'})),
+        element('tr', {},
+          element('th', {scope: 'row', text: 'Géneros'}),
+          element('td', {}, genres.length ? element('div', {class: 'chips'}, ...genres) : element('span', {class: 'muted', text: 'Sin géneros registrados.'}))),
+        element('tr', {},
+          element('th', {scope: 'row', text: 'Premios'}),
+          element('td', {}, awards.length ? element('ul', {class: 'detail-awards'}, ...awards) : element('span', {class: 'muted', text: 'Sin premios registrados.'})))));
+    setView(element('article', {class: 'movie-detail'},
+      element('aside', {class: 'detail-sidebar', 'aria-label': 'Póster y ficha técnica'},
+        moviePoster(movie), metadata),
+      element('div', {class: 'detail-body'},
+        element('header', {class: 'detail-heading'},
+          element('div', {class: 'detail-title'}, element('h1', {text: movie.title}),
+            movie.originalTitle && element('p', {class: 'detail-original-title', text: 'Título original: ' + movie.originalTitle})),
+          ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings)),
+        movie.jellyfinAvailable && element('span', {class: 'owned', title: 'Disponible en mi Biblioteca', text: '✓ La tengo'}),
+        element('p', {class: 'detail-overview', text: detail.overview || 'Sin sinopsis registrada.'}),
+        (imdb || tmdb || trailer) && element('div', {class: 'link-list detail-info-links', role: 'group', 'aria-label': 'Información y tráiler'}, imdb, tmdb, trailer),
+        element('section', {class: 'detail-club-options', 'aria-labelledby': 'club-options-heading'},
+          element('h2', {id: 'club-options-heading', text: 'Opciones en Club HD'}),
+          element('div', {class: 'link-list'}, ...linkButtons(detail.links || []))),
+        ...castSections(detail.cast || []))));
   }
   async function actorData(id) { const initial = catalog.actorLookup[id]; if (!initial) return null; const chunk = await load('actors-' + initial, 'data/actors-' + initial + '.js'); return (chunk.actors || []).find(actor => String(actor.id) === String(id)) || null; }
   async function renderActors() {
@@ -546,6 +628,24 @@ window.startCatalogV2 = function() {
           element('small',{class:'muted',text:'Fuente: '+(item.sourceLabel||'TMDb')})))))
         : element('p', {class:'empty', text:'No hay colecciones registradas para esta película.'}));
   }
+  function renderDirector(id) {
+    const director = /^[1-9]\d*$/.test(id) && directorsById.get(Number(id));
+    if (!director) return setView(element('p', {class: 'empty', text: 'Director no encontrado.'}));
+    const filmography = [...director.movieIds].map(movieId => catalog.movies[movieId])
+      .filter(Boolean).sort((a, b) => b.year - a.year || collator.compare(a.title, b.title));
+    const origin = catalog.movies[query().get('pelicula')];
+    const returnMovie = origin && director.movieIds.has(Number(origin.id));
+    setView(element('a', {
+      class: 'button director-return', href: '#' + (returnMovie ? '/pelicula/' + origin.id : lastListing('/catalogo')),
+      text: returnMovie ? '← Volver a ' + origin.title : '← Volver al catálogo',
+    }), element('article', {class: 'actor-profile director-profile'},
+      poster(director.profileImageUrl, 'Retrato de ' + director.name),
+      element('div', {}, element('h1', {text: director.name}),
+        element('p', {class: 'muted', text: format.format(filmography.length) + ' películas dirigidas en el catálogo'}))),
+    element('section', {class: 'director-filmography'},
+      element('h2', {text: 'Filmografía disponible'}),
+      element('div', {class: 'grid movie-grid'}, ...filmography.map(movie => movieCard(movie)))));
+  }
   async function renderDirectors() { const requestedRoute = route(); const groups = await load('directors', 'data/directors.js'); if (disposed || requestedRoute !== route()) return; setView(element('h1', {text: 'Obras cumbre de sus directores'}), element('div', {class: 'collection-list'}, ...groups.map(group => element('article', {class: 'collection-card'}, poster(group.profileImageUrl, 'Retrato de ' + group.director), element('div', {}, element('h3', {text: group.director}), element('div', {class: 'chips'}, ...group.movieIds.map(id => element('a', {class: 'chip', href: '#/pelicula/' + id, text: catalog.movies[id]?.title || String(id)})))))))); }
   async function render() {
     const sequence = ++renderSequence;
@@ -562,6 +662,7 @@ window.startCatalogV2 = function() {
       else if (path === '/jellyfin') renderJellyfin();
       else if (path === '/actores') await renderActors();
       else if (path.startsWith('/actor/')) await renderActor(path.slice(7));
+      else if (path.startsWith('/director/')) renderDirector(path.slice(10));
       else if (path === '/colecciones') await renderCollections();
       else if (path === '/directores') await renderDirectors();
       else if (path.startsWith('/pelicula/')) await renderMovie(path.slice(10));

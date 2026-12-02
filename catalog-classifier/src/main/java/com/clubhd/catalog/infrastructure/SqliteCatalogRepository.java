@@ -2,6 +2,7 @@ package com.clubhd.catalog.infrastructure;
 
 import com.clubhd.catalog.domain.CatalogMovie;
 import com.clubhd.catalog.domain.CastCredit;
+import com.clubhd.catalog.domain.DirectorCredit;
 import com.clubhd.catalog.domain.MovieTitle;
 import com.clubhd.catalog.domain.TitleVariant;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -358,6 +359,20 @@ public class SqliteCatalogRepository implements AutoCloseable {
         }
         MovieIdentitySchema.migrate(connection);
         LinksSchema.migrate(connection);
+        boolean hasWriters = false;
+        try (Statement statement = connection.createStatement(); ResultSet columns = statement.executeQuery("PRAGMA table_info(movie_metadata)")) {
+            while (columns.next()) if ("writer_names".equals(columns.getString("name"))) hasWriters = true;
+        }
+        if (!hasWriters) try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE movie_metadata ADD COLUMN writer_names TEXT");
+        }
+        boolean hasDirectorCredits = false;
+        try (Statement statement = connection.createStatement(); ResultSet columns = statement.executeQuery("PRAGMA table_info(movie_metadata)")) {
+            while (columns.next()) if ("director_credits".equals(columns.getString("name"))) hasDirectorCredits = true;
+        }
+        if (!hasDirectorCredits) try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE movie_metadata ADD COLUMN director_credits TEXT");
+        }
     }
 
     public long upsertMovie(MovieTitle movie) throws SQLException {
@@ -833,6 +848,20 @@ public class SqliteCatalogRepository implements AutoCloseable {
             statement.setString(4, objectMapper.writeValueAsString(genres)); statement.setString(5, objectMapper.writeValueAsString(companies));
             statement.setString(6, objectMapper.writeValueAsString(directors)); statement.setString(7, objectMapper.writeValueAsString(keywords));
             statement.setString(8, Instant.now().toString()); statement.executeUpdate();
+        }
+    }
+
+    public void saveWriters(long movieId, List<String> writers) throws SQLException, IOException {
+        try (PreparedStatement statement = connection.prepareStatement("UPDATE movie_metadata SET writer_names=? WHERE movie_id=?")) {
+            statement.setString(1, objectMapper.writeValueAsString(writers)); statement.setLong(2, movieId);
+            if (statement.executeUpdate() != 1) throw new SQLException("Metadata de película no encontrada: " + movieId);
+        }
+    }
+
+    public void saveDirectorCredits(long movieId, List<DirectorCredit> directors) throws SQLException, IOException {
+        try (PreparedStatement statement = connection.prepareStatement("UPDATE movie_metadata SET director_credits=? WHERE movie_id=?")) {
+            statement.setString(1, objectMapper.writeValueAsString(directors)); statement.setLong(2, movieId);
+            if (statement.executeUpdate() != 1) throw new SQLException("Metadata de película no encontrada: " + movieId);
         }
     }
 

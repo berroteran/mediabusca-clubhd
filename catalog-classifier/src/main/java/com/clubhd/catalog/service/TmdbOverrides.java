@@ -43,6 +43,8 @@ public final class TmdbOverrides {
             TmdbClient.LookupResult result = client.lookupTmdbId(tmdbId);
             repository.saveExternalMatch(movieId.get(), result.tmdbId(), result.imdbId(), result.matchedTitle(), result.confidence(), result.status());
             repository.saveMetadata(movieId.get(), result.countries(), result.originalLanguage(), result.genres(), result.companies(), result.directors(), result.keywords());
+            repository.saveWriters(movieId.get(), result.writers());
+            repository.saveDirectorCredits(movieId.get(), result.directorCredits());
             repository.saveCast(movieId.get(), result.cast());
             repository.saveTitleVariants(movieId.get(), result.titleVariants());
             repository.saveCollection(movieId.get(), result.collectionId(), result.collectionName());

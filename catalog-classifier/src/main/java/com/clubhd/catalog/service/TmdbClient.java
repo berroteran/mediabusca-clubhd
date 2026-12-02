@@ -2,6 +2,7 @@ package com.clubhd.catalog.service;
 
 import com.clubhd.catalog.infrastructure.SqliteCatalogRepository.EnrichmentCandidate;
 import com.clubhd.catalog.domain.CastCredit;
+import com.clubhd.catalog.domain.DirectorCredit;
 import com.clubhd.catalog.domain.TitleVariant;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -106,6 +107,8 @@ public final class TmdbClient {
                 textValues(details.path("genres"), "name"),
                 textValues(details.path("production_companies"), "name"),
                 directors(details.path("credits").path("crew")),
+                WritingCredits.names(details.path("credits").path("crew")),
+                DirectingCredits.fromCrew(details.path("credits").path("crew")),
                 cast(details.path("credits").path("cast")),
                 titleVariants(details),
                 presentation(details),
@@ -327,20 +330,20 @@ public final class TmdbClient {
     public record CollectionDetails(String posterUrl, List<CollectionMember> members) { }
     public record LookupResult(String status, String matchedTitle, double confidence, Integer tmdbId, String imdbId, Integer collectionId, String collectionName,
                                List<String> countries, String originalLanguage, List<String> genres, List<String> companies,
-                               List<String> directors, List<CastCredit> cast, List<TitleVariant> titleVariants,
+                               List<String> directors, List<String> writers, List<DirectorCredit> directorCredits, List<CastCredit> cast, List<TitleVariant> titleVariants,
                                MoviePresentation presentation, List<MovieVideo> videos,
                                double tmdbRating, int tmdbVoteCount, double tmdbPopularity, List<String> keywords) {
         static LookupResult matched(String title, double confidence, int tmdbId, String imdbId, Integer collectionId, String collectionName, List<String> countries,
-                                    String language, List<String> genres, List<String> companies, List<String> directors, List<CastCredit> cast, List<TitleVariant> titleVariants,
+                                    String language, List<String> genres, List<String> companies, List<String> directors, List<String> writers, List<DirectorCredit> directorCredits, List<CastCredit> cast, List<TitleVariant> titleVariants,
                                     MoviePresentation presentation, List<MovieVideo> videos,
                                     double tmdbRating, int tmdbVoteCount, double tmdbPopularity, List<String> keywords) {
-            return new LookupResult("MATCHED", title, confidence, tmdbId, imdbId, collectionId, collectionName, countries, language, genres, companies, directors, cast, titleVariants, presentation, videos, tmdbRating, tmdbVoteCount, tmdbPopularity, keywords);
+            return new LookupResult("MATCHED", title, confidence, tmdbId, imdbId, collectionId, collectionName, countries, language, genres, companies, directors, writers, directorCredits, cast, titleVariants, presentation, videos, tmdbRating, tmdbVoteCount, tmdbPopularity, keywords);
         }
         static LookupResult ambiguous(String title, double confidence) {
-            return new LookupResult("AMBIGUOUS", title, confidence, null, null, null, null, List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), 0.0, 0, 0.0, List.of());
+            return new LookupResult("AMBIGUOUS", title, confidence, null, null, null, null, List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), 0.0, 0, 0.0, List.of());
         }
         static LookupResult notFound() {
-            return new LookupResult("NOT_FOUND", null, 0.0, null, null, null, null, List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), 0.0, 0, 0.0, List.of());
+            return new LookupResult("NOT_FOUND", null, 0.0, null, null, null, null, List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), 0.0, 0, 0.0, List.of());
         }
     }
     public record MoviePresentation(String posterUrl, String overview, String overviewLanguage) { }

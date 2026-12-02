@@ -35,11 +35,14 @@ public final class CompactCatalogRepository extends SqliteCatalogRepository {
                 while (r.next()) actual.add(r.getString(1));
             }
             if (!actual.equals(TABLES)) throw new SQLException("Se requieren las 21 tablas del catálogo compacto.");
+            try (Statement s = connection.createStatement()) {
+                s.executeQuery("SELECT original_title,tmdb_rating,tmdb_rating_date FROM movie LIMIT 0").close();
+            }
             // Connection-local read projections. They do not change the SQLite file's schema.
             execute("CREATE TEMP VIEW source_link AS SELECT id,movie_id,link source_url,COALESCE(extracted_title,'')||CASE WHEN release_year IS NULL THEN '' ELSE ' ('||release_year||')' END source_title FROM main.links WHERE movie_id IS NOT NULL");
             execute("CREATE TEMP VIEW source_link_metadata AS SELECT id source_link_id,extracted_title parsed_title,release_year,quality,dual_audio,'[]' audio_languages,'[]' subtitle_languages,NULL parser_version,NULL updated_at,NULL version,variant edition,method FROM main.links");
             execute("CREATE TEMP VIEW external_match AS SELECT id movie_id,tmdb_id,imdb_id,canonical_title matched_title,0.0 confidence,match_status status,NULL updated_at FROM main.movie WHERE match_status IS NOT NULL");
-            execute("CREATE TEMP VIEW movie_primary_title AS SELECT id movie_id,canonical_title inventory_title,NULL international_title,NULL original_title,NULL updated_at FROM main.movie");
+            execute("CREATE TEMP VIEW movie_primary_title AS SELECT id movie_id,canonical_title inventory_title,NULL international_title,original_title,NULL updated_at FROM main.movie");
             try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery("SELECT id,canonical_title,release_label,release_year FROM movie")) {
                 while (r.next()) {
                     String key = new MovieTitle(r.getString(2), r.getString(3), r.getInt(4)).normalizedKey();
@@ -144,13 +147,26 @@ public final class CompactCatalogRepository extends SqliteCatalogRepository {
             execute("INSERT OR IGNORE INTO movie_video(movie_id,provider,video_key,video_type,official,language_code,published_at) VALUES(?,?,?,?,?,?,?)",
                 id, video.provider(), video.videoKey(), video.type(), video.official() ? 1 : 0, video.languageCode(), video.publishedAt());
     }
-    @Override public void saveTitleVariants(long id, List<TitleVariant> variants) { /* Aliases are intentionally not persisted. */ }
+    @Override public void saveTitleVariants(long id, List<TitleVariant> variants) throws SQLException {
+        for (TitleVariant title : variants) {
+            if ("ORIGINAL".equals(title.kind()) && title.title() != null && !title.title().isBlank()) {
+                if (execute("UPDATE movie SET original_title=? WHERE id=?", title.title().strip(), id) != 1)
+                    throw new SQLException("Película no encontrada: " + id);
+                break;
+            }
+        }
+    }
     @Override public int normalizeTitleVariants() throws SQLException { throw retired(); }
     @Override public void saveAward(long id, AwardRecord award) throws SQLException {
         execute("INSERT OR IGNORE INTO movie_award(movie_id,awarding_body,award_name,result) VALUES(?,?,?,?)", id, award.awardingBody(), award.awardName(), award.result());
     }
     @Override public void saveTmdbRating(long id, double rating, int votes, double popularity, LocalDate date) throws SQLException {
-        // Store only the UI category implied by the latest received rating.
+        if (!Double.isFinite(rating) || rating < 0 || rating > 10 || date == null)
+            throw new IllegalArgumentException("Puntuación TMDB o fecha inválida.");
+        if (votes < 1) return;
+        canonicalMovieId(id);
+        if (execute("UPDATE movie SET tmdb_rating=?,tmdb_rating_date=? WHERE id=? AND (tmdb_rating_date IS NULL OR tmdb_rating_date<=?)",
+                rating, date.toString(), id, date.toString()) == 0) return;
         int category = ensureCategory("TMDB_7_5", "TMDb >= 7.5", 124);
         execute("DELETE FROM movie_category WHERE movie_id=? AND category_id=?", id, category);
         if (rating >= 7.5) assign(id, category, "RULE", "", null, 1);
@@ -197,8 +213,20 @@ public final class CompactCatalogRepository extends SqliteCatalogRepository {
         }
         return result;
     }
-    @Override public List<TmdbMatchedMovie> matchedTmdbMoviesMissingTitles() throws SQLException { throw retired(); }
-    @Override public List<TmdbMatchedMovie> matchedTmdbMoviesMissingRatings() throws SQLException { return matchedTmdbMovies(); }
+    @Override public List<TmdbMatchedMovie> matchedTmdbMoviesMissingTitles() throws SQLException {
+        return matchedMoviesMissing("original_title IS NULL OR trim(original_title)=''");
+    }
+    @Override public List<TmdbMatchedMovie> matchedTmdbMoviesMissingRatings() throws SQLException {
+        return matchedMoviesMissing("tmdb_rating IS NULL");
+    }
+    private List<TmdbMatchedMovie> matchedMoviesMissing(String condition) throws SQLException {
+        List<TmdbMatchedMovie> result = new ArrayList<>();
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery(
+                "SELECT id,tmdb_id FROM movie WHERE match_status='MATCHED' AND tmdb_id IS NOT NULL AND (" + condition + ") ORDER BY id")) {
+            while (r.next()) result.add(new TmdbMatchedMovie(r.getLong(1), r.getInt(2)));
+        }
+        return result;
+    }
     @Override public List<TmdbMatchedMovie> matchedTmdbMoviesUpdatedSince(Instant since) throws SQLException { throw retired(); }
     @Override public void saveImdbRating(long id, double rating, int votes, LocalDate date) throws SQLException {
         try (PreparedStatement s = connection.prepareStatement("SELECT MAX(snapshot_date) FROM imdb_rating_snapshot WHERE movie_id=?")) {

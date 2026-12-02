@@ -160,6 +160,8 @@ public final class TmdbEnrichmentService {
 
     private void persistMatchedMetadata(SqliteCatalogRepository repository, long movieId, TmdbClient.LookupResult result) throws SQLException, IOException {
         repository.saveMetadata(movieId, result.countries(), result.originalLanguage(), result.genres(), result.companies(), result.directors(), result.keywords());
+        repository.saveWriters(movieId, result.writers());
+        repository.saveDirectorCredits(movieId, result.directorCredits());
         repository.saveCast(movieId, result.cast());
         repository.saveTitleVariants(movieId, result.titleVariants());
         if (result.presentation() != null) {
