@@ -619,7 +619,7 @@ window.startCatalogV2 = function() {
         element('ul',{},...review.map(member=>element('li',{},element('a',{href:member.memberSourceUrl,target:'_blank',rel:'noopener noreferrer',text:member.title+(member.year?' ('+member.year+')':'')})))));
       return setView(element('a',{class:'button',text:'← Colecciones',href:'#' + listRoute}),
         element('h1',{text:current.name+' ('+current.members.filter(item=>item.movieId).length+'/'+current.members.length+')'}),
-        source(current),element('div',{class:'grid'},...cards),reviewPanel);
+        source(current),element('div',{class:'grid' + (current.members.length > 5 ? ' collection-grid-compact' : '')},...cards),reviewPanel);
     }
     setView(element('h1',{text:(movie ? 'Colecciones de ' + movie.title : 'Colecciones') + ' ('+format.format(related.length)+')'}),
       related.length ? element('div',{class:'collection-list'},...related.map(item=>element('a',{
