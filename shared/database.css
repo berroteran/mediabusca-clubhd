@@ -7,6 +7,10 @@ body.is-loading{overflow:hidden}
 .loading-mask[hidden]{display:none}
 .loading-mask-content{display:flex;flex-direction:column;align-items:center;gap:1.25rem}
 .loading-mask-content p{margin:0}
+.loading-logo {
+  width: min(8.25rem, 45vw);
+  height: auto;
+}
 .loading-spinner{width:2.75rem;height:2.75rem;box-sizing:border-box;border:3px solid #45454b;border-top-color:#ef6557;border-radius:50%;animation:cinemateca-spin .85s linear infinite}
 @keyframes cinemateca-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
