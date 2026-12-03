@@ -602,7 +602,7 @@ window.startCatalogV2 = function() {
         let card;
         if(member.movieId&&catalog.movies[member.movieId]) card=movieCard(catalog.movies[member.movieId]);
         else {
-          const label=member.identityPending?'Por identificar':'Falta';
+          const label=member.identityPending?'Por identificar':'Falta: No está en ClubHD';
           card=element('article',{class:'movie-card'},element('div',{class:'poster-placeholder',text:label}),
             element('div',{class:'card-body'},element('h3',{text:member.title+(member.year?' ('+member.year+')':'')}),
               element('span',{class:'chip',text:label}),member.identityReason&&element('p',{class:'muted',text:member.identityReason})));
