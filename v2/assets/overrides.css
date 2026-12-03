@@ -72,13 +72,27 @@
 }
 .detail-club-options {
   --club-gold: #e0ba74;
-  margin-top: 1.25rem;
-  padding: 1rem;
+  --club-panel: #2b1a21;
+  position: relative;
+  margin-top: 1.75rem;
+  padding: 1.25rem 1rem 1rem;
   border: 1px solid var(--club-gold);
   border-radius: .65rem;
-  background: #2b1a21;
+  background: var(--club-panel);
 }
-.detail-club-options h2 { margin: 0 0 .75rem; color: var(--club-gold); font-size: 1rem; }
+.detail-club-options h2 {
+  position: absolute;
+  inset-block-start: -.5px;
+  inset-inline-start: .55rem;
+  max-inline-size: calc(100% - 1.1rem);
+  transform: translateY(-50%);
+  margin: 0;
+  padding-inline: .45rem;
+  background: linear-gradient(var(--surface) 50%, var(--club-panel) 50%);
+  color: var(--club-gold);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
 .detail-club-options .button.primary {
   max-width: 100%;
   overflow-wrap: anywhere;
