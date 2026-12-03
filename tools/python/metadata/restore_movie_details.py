@@ -134,8 +134,9 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
+    report_path = require_work_target(args.report) if args.report else None
     result = restore(args.database, args.source)
-    require_work_target(args.report).write_text(json.dumps(result, ensure_ascii=True, indent=2), encoding='utf-8')
+    report_path.write_text(json.dumps(result, ensure_ascii=True, indent=2), encoding='utf-8')
     print(json.dumps({key: value for key, value in result.items() if key != 'skippedMovies'}))
 
 

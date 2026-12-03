@@ -128,11 +128,12 @@ def main():
     parser.add_argument('--expected-sha256')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    report_path = require_work_target(args.report) if args.report else None
     manifest = json.loads(args.manifest.read_text(encoding='utf-8'))
     result = migrate(args.database, manifest, args.expected_sha256)
     output = json.dumps(result, ensure_ascii=False, indent=2)
     if args.report:
-        require_work_target(args.report).write_text(output, encoding='utf-8')
+        report_path.write_text(output, encoding='utf-8')
     print(output)
 
 

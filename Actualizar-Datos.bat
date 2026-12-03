@@ -16,7 +16,8 @@ if "%~1"=="" (
 )
 if /i "%~1"=="publish-interface" (
   python -B -m tools.python.catalog.prepare_database
-  exit /b
+  if errorlevel 1 exit /b 1
+  exit /b 0
 )
 for %%A in (%*) do (
   if "%%~A"=="--db" (

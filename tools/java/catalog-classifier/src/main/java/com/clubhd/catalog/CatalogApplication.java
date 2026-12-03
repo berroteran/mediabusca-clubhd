@@ -15,6 +15,10 @@ public final class CatalogApplication {
         if (args.length == 0) { usage(); return; }
         String command = args[0]; Map<String, String> options = options(args);
         Path database = Path.of(options.getOrDefault("db", "private/identity-work/identity-work.sqlite"));
+        CompactCatalogRepository.rejectInterfaceOutput(database);
+        for (String option : java.util.List.of("report", "output")) {
+            if (options.containsKey(option)) CompactCatalogRepository.rejectInterfaceOutput(Path.of(options.get(option)));
+        }
         IdentityWorkStore.maintenanceIdentity(database.toRealPath());
         if (java.util.Set.of("migrate-links", "normalize-title-variants", "refresh-titles", "classify", "reset-classifications",
                 "restore-summit-directors", "export-html", "export-static", "refresh-source-link-metadata").contains(command))

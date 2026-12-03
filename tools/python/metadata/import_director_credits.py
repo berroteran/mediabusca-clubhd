@@ -90,11 +90,12 @@ def main():
     parser.add_argument('--token-file', type=Path)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    report_path = require_work_target(args.report) if args.report else None
     if args.action == 'prepare' and (args.source is None or args.token_file is None):
         parser.error('prepare requires --source and --token-file.')
     result = prepare(args.database, args.source, args.token_file, args.stage) if args.action == 'prepare' else apply(args.database, args.stage)
     if args.report:
-        require_work_target(args.report).write_text(json.dumps(result, ensure_ascii=True, indent=2), encoding='utf-8')
+        report_path.write_text(json.dumps(result, ensure_ascii=True, indent=2), encoding='utf-8')
     print(json.dumps(result))
 
 

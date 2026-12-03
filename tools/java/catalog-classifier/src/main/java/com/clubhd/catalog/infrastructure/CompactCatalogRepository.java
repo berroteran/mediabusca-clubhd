@@ -6,6 +6,7 @@ import com.clubhd.catalog.domain.TitleVariant;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.sql.*;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -170,6 +171,17 @@ public final class CompactCatalogRepository extends SqliteCatalogRepository {
     }
 
     @Override public int normalizeTitleVariants() throws SQLException { throw retired(); }
+    public static void rejectInterfaceOutput(Path path) throws IOException {
+        Path target = path.toAbsolutePath().normalize();
+        for (Path output : List.of(Path.of("data/Club HD 2026.sqlite"), Path.of("shared/catalog-embedded.js"))) {
+            Path absolute = output.toAbsolutePath().normalize();
+            if (target.equals(absolute)
+                    || (Files.exists(target) && Files.exists(absolute) && Files.isSameFile(target, absolute))) {
+                throw new IOException("La proyección y el embebido solo se cambian con el publicador.");
+            }
+        }
+    }
+
     @Override public void saveAward(long id, AwardRecord award) throws SQLException {
         String body = award.awardingBody();
         if ("Academy Awards".equalsIgnoreCase(body)) body = "Óscar";

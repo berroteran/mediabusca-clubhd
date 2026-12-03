@@ -41,12 +41,13 @@ una duración arbitraria. Los threads `35588` (Ballard, temporada 1) y `25151`
 (D.P., temporada 1) se excluyen explícitamente de ambas importaciones para que
 las temporadas retiradas no reaparezcan, incluso si cambia su slug.
 
-La migración `tools/python/migrations/migrate_link_flags.py` exige un catálogo existente,
-comprueba las URLs del manifiesto y modifica los datos en una transacción.
-Debe ejecutarse primero sobre una copia consistente y conservarse un respaldo
-antes de aplicarla a la base activa. Solo retira las dos temporadas indicadas
-en el manifiesto, conserva las demás columnas y tablas y comprueba integridad
-y claves foráneas. Tras aplicarla debe regenerarse la exportación compartida.
+La migración `tools/python/migrations/migrate_link_flags.py` exige una copia de
+trabajo independiente con el esquema compacto de 21 tablas. Rechaza la ruta
+de la proyección y sus alias antes de abrir SQLite en modo escritura. Comprueba
+las URLs del manifiesto y modifica la copia en una transacción; conserva las
+demás columnas y tablas y verifica la integridad y las claves foráneas.
+Para actualizar la web, incorpora primero los resultados aprobados al
+flujo de la intermedia y usa el publicador.
 
 La SQLite conserva 21 tablas. El contrato actual de `links` tiene 11 columnas;
 la estructura se documenta en `SCHEMA_CURRENT.sql`.

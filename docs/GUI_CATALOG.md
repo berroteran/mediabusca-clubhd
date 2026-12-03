@@ -2,7 +2,7 @@
 
 `data/Club HD 2026.sqlite` es la proyección de lectura de V1 y V2.
 Se regenera a partir de la base intermedia privada del actualizador.
-`tools/python/catalog/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
+El publicador construye también `shared/catalog-embedded.js` con el codificador compartido:
 una única exportación comprimida con gzip y codificada en Base64 para ambas
 interfaces. Abra el `index.html` de la raíz y elija V1 o V2: el catálogo carga
 automáticamente, sin seleccionar archivos ni ejecutar un servidor.
