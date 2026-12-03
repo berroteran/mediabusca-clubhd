@@ -48,6 +48,23 @@ def build_export(source, *, file_name=None):
     return script, dict(**metadata, base64Bytes=len(encoded), roundtripSha256=digest)
 
 
+def read_embedded(source):
+    prefix = 'window.MediaBuscaEmbeddedCatalog=Object.freeze('
+    _, marker, content = source.read_text(encoding='ascii').partition(prefix)
+    if not marker or not content.strip().endswith(');'):
+        raise ValueError('Formato de catálogo embebido inválido.')
+    data = json.loads(content.strip()[:-2])
+    if data.get('format') != 'sqlite-gzip-base64':
+        raise ValueError('Formato de catálogo embebido inválido.')
+    packed = base64.b64decode(''.join(data['chunks']), validate=True)
+    if len(packed) != data['gzipBytes']:
+        raise ValueError('Longitud comprimida del catálogo incorrecta.')
+    raw = gzip.decompress(packed)
+    if len(raw) != data['databaseBytes'] or hashlib.sha256(raw).hexdigest() != data['sha256']:
+        raise ValueError('El catálogo embebido no coincide con sus metadatos.')
+    return raw
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=DATABASE)

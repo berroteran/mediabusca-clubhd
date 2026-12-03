@@ -2,8 +2,13 @@
 setlocal
 cd /d "%~dp0"
 set "WORK_DB=private\identity-work\identity-work.sqlite"
+if /i "%~1"=="initialize-work" (
+  python -B -m tools.python.catalog.catalog_work --initialize
+  if errorlevel 1 exit /b 1
+  exit /b 0
+)
 if not exist "%WORK_DB%" (
-  echo No existe la base intermedia "%WORK_DB%".
+  echo No existe la base intermedia. Ejecuta Actualizar-Datos.bat initialize-work.
   pause
   exit /b 1
 )

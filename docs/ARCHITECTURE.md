@@ -6,15 +6,18 @@ Java y Python se usan solo para preparar y mantener los datos.
 
 ## Flujo de datos
 
-1. `Actualizar-Datos.bat` compila el actualizador Java con Maven. Los comandos
+1. En una descarga nueva, `Actualizar-Datos.bat initialize-work` crea la
+   intermedia desde la proyección local validada o desde el embebido incluido.
+   El comando respeta cualquier intermedia que ya exista.
+2. `Actualizar-Datos.bat` compila el actualizador Java con Maven. Los comandos
    de mantenimiento operan sobre `private/identity-work/identity-work.sqlite`.
    Allí se conservan el catálogo de trabajo y la evidencia disponible. Las
    herramientas Python de importación y conciliación usan esa misma intermedia.
-2. Tras revisar los cambios, `Actualizar-Datos.bat publish-interface` o
+3. Tras revisar los cambios, `Actualizar-Datos.bat publish-interface` o
    `Preparar-Base.bat` invocan el publicador Python. Este construye la
    proyección de 21 tablas en `data/Club HD 2026.sqlite` y genera su copia
    comprimida, `shared/catalog-embedded.js`.
-3. V1 y V2 abren el embebido en memoria con `shared/database.js` y consultan
+4. V1 y V2 abren el embebido en memoria con `shared/database.js` y consultan
    los datos con `shared/catalog-data.js`. La proyección conserva los datos
    necesarios para «Lo tengo», premios y otras funciones visibles. Colas,
    capturas, evidencia técnica y claves internas de conciliación permanecen

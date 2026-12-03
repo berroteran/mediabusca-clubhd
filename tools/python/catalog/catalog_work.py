@@ -1,6 +1,7 @@
 """Build the browser catalog from the private maintenance database."""
 import argparse
 from contextlib import closing
+from collections import Counter
 import gzip
 import hashlib
 import json
@@ -13,7 +14,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from tools.python.common.protection import require_work_target
-from tools.python.catalog.export_embedded_catalog import build_export
+from tools.python.catalog.export_embedded_catalog import build_export, read_embedded
 from tools.python.common.single_database import DATABASE, FIELDS, ROOT, WORK_DATABASE, validate_schema
 
 EMBEDDED = ROOT / 'shared/catalog-embedded.js'
@@ -161,6 +162,78 @@ def initialize(work, seed, source_catalog):
         verify(dst)
 
 
+def bootstrap(work=WORK_DATABASE, seed=None):
+    """Create a standalone intermediate catalog without modifying its seed."""
+    from tools.python.metadata.import_movie_awards import DDL
+
+    target = require_work_target(work)
+    if target.exists():
+        raise FileExistsError(f'La base intermedia ya existe: {target}')
+    with tempfile.TemporaryDirectory(prefix='club-hd-bootstrap-', dir=scratch_root()) as folder:
+        folder = Path(folder)
+        if seed is None:
+            seed = DATABASE if DATABASE.is_file() else folder / 'published.sqlite'
+            if seed != DATABASE:
+                seed.write_bytes(read_embedded(EMBEDDED))
+        candidate = folder / 'work.sqlite'
+        snapshot = folder / "source-snapshot.sqlite"
+        with closing(connect(seed)) as source:
+            source.execute('BEGIN')
+            validate_schema(source)
+            verify(source)
+            with closing(connect(snapshot, "rwc")) as copy:
+                source.backup(copy)
+            with closing(connect(candidate, 'rwc')) as destination:
+                destination.executescript("""
+                    CREATE TABLE work_item(
+                      work_key TEXT PRIMARY KEY, source_json TEXT NOT NULL,
+                      fingerprint TEXT NOT NULL, status TEXT NOT NULL, reason TEXT,
+                      active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)), updated_at TEXT NOT NULL);
+                    CREATE TABLE candidate(
+                      work_key TEXT NOT NULL, position INTEGER NOT NULL, candidate_json TEXT NOT NULL,
+                      PRIMARY KEY(work_key,position), FOREIGN KEY(work_key) REFERENCES work_item(work_key));
+                    CREATE TABLE attempt(
+                      id INTEGER PRIMARY KEY, work_key TEXT NOT NULL, source TEXT NOT NULL,
+                      query_text TEXT NOT NULL, status TEXT NOT NULL, body TEXT, created_at TEXT NOT NULL,
+                      FOREIGN KEY(work_key) REFERENCES work_item(work_key));
+                    CREATE INDEX attempt_lookup ON attempt(source,query_text,id);
+                """)
+        initialize(candidate, snapshot, DATABASE)
+        with closing(connect(candidate, 'rw')) as destination, destination:
+            # The browser catalog has no reconciliation keys. Preserve every visible row,
+            # including indistinguishable rows, with deterministic private keys.
+            destination.execute('BEGIN IMMEDIATE')
+            columns = AWARD_FIELDS.split()
+            visible = ','.join(map(identifier, columns))
+            rows = destination.execute(f'SELECT {visible} FROM movie_award').fetchall()
+            destination.execute(DDL.replace('CREATE TABLE movie_award', 'CREATE TABLE bootstrap_awards', 1))
+            duplicates = Counter()
+            source_column = columns.index("source_name")
+            for row in sorted(rows, key=repr):
+                duplicates[row] += 1
+                payload = json.dumps([row,duplicates[row]], ensure_ascii=False, separators=(',', ':')).encode()
+                role = 'editorial' if row[source_column] == 'Selección editorial Club-HD' else 'bootstrap'
+                event = role + ':' + hashlib.sha256(payload).hexdigest()
+                destination.execute(f'INSERT INTO bootstrap_awards ({visible},event_key) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                                    (*row,event))
+            destination.execute('DROP TABLE movie_award')
+            destination.execute('ALTER TABLE bootstrap_awards RENAME TO movie_award')
+            validate_work_schema(destination)
+            verify(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with candidate.open('rb') as source:
+            created = False
+            try:
+                with target.open('xb') as output:
+                    created = True
+                    shutil.copyfileobj(source, output)
+            except BaseException:
+                if created:
+                    target.unlink(missing_ok=True)
+                raise
+    return target
+
+
 def project(work, output):
     if work.resolve() == output.resolve() or output.exists():
         raise ValueError('La proyección requiere una ruta nueva.')
@@ -188,57 +261,97 @@ def scratch_root():
     return location
 
 
+def check_publish_target(path):
+    if path.resolve() != path.absolute() or path.is_symlink():
+        raise ValueError(f'Destino de publicación redirigido: {path}')
+    if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
+        raise ValueError(f'Destino de publicación compartido o inválido: {path}')
+    if any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-journal', '-shm')):
+        raise ValueError(f'Cierra el escritor de {path} antes de publicar.')
+
+
 def publish(work, *, expected=None):
-    with tempfile.TemporaryDirectory(prefix='club-hd-projection-', dir=scratch_root()) as folder:
-        folder = Path(folder)
+    scratch = scratch_root().resolve()
+    folder = Path(tempfile.mkdtemp(prefix='club-hd-projection-', dir=scratch))
+    if folder.resolve().parent != scratch or folder.is_symlink():
+        raise ValueError('La carpeta temporal de publicación está redirigida.')
+    recoverable = True
+
+    def current(path):
+        return digest(path) if path.exists() else None
+
+    try:
         projected = folder / DATABASE.name
         project(work, projected)
         script, metadata = build_export(projected, file_name=DATABASE.name)
         asset = folder / EMBEDDED.name
         asset.write_text(script, encoding='ascii', newline='\n')
         pairs = [(projected, DATABASE), (asset, EMBEDDED)]
+        backups = {}
         for _, target in pairs:
-            if target.resolve() != target.absolute() or not target.is_file():
-                raise ValueError(f'Destino de interfaz inesperado: {target}')
-        current = {target: digest(target) for _, target in pairs}
-        if expected is not None and tuple(current.values()) != expected:
+            check_publish_target(target)
+            before = current(target)
+            backup = folder / (target.name + '.previous')
+            if before is not None:
+                shutil.copyfile(target, backup)
+                if digest(backup) != before:
+                    raise ValueError(f'El destino cambió durante el respaldo: {target}')
+            backups[target] = (before, backup)
+        if expected is not None and tuple(before for before, _ in backups.values()) != expected:
             raise ValueError('La base o el embebido cambió desde el piloto.')
-        if any(Path(str(DATABASE)+suffix).exists() for suffix in ('-wal','-journal','-shm')):
-            raise ValueError('La base de interfaz tiene un escritor activo.')
-        rollback = {}
-        for _, target in pairs:
-            backup = folder / (target.name + '.backup')
-            shutil.copyfile(target, backup)
-            if digest(backup) != current[target]:
-                raise ValueError(f'El archivo cambió mientras se preparaba la publicación: {target}')
-            rollback[target] = backup
         attempted = []
         try:
             for source, target in pairs:
-                if digest(target) != current[target]:
-                    raise ValueError(f'El archivo cambió antes de publicar: {target}')
-                attempted.append(target)
-                shutil.copyfile(source, target)
-                if digest(source) != digest(target):
+                check_publish_target(target)
+                if current(target) != backups[target][0]:
+                    raise ValueError(f'El destino cambió antes de publicar: {target}')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                mode = 'xb' if backups[target][0] is None else 'wb'
+                with source.open('rb') as input_stream, target.open(mode) as output:
+                    attempted.append(target)
+                    shutil.copyfileobj(input_stream, output)
+                if digest(target) != digest(source):
                     raise OSError(f'La verificación de copia falló: {target}')
         except BaseException:
-            for target in reversed(attempted):
-                shutil.copyfile(rollback[target], target)
+            try:
+                for target in reversed(attempted):
+                    before, backup = backups[target]
+                    if before is None:
+                        target.unlink()
+                    else:
+                        shutil.copyfile(backup, target)
+                    if current(target) != before:
+                        raise OSError(f'No se pudo restaurar {target}')
+            except Exception as exc:
+                recoverable = False
+                raise RuntimeError(f'No se pudo restaurar la publicación; respaldo en {folder}') from exc
             raise
         return metadata
+    finally:
+        if recoverable:
+            shutil.rmtree(folder)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work-db', type=Path, default=WORK_DATABASE)
+    parser.add_argument('--seed', type=Path, help='SQLite de lectura para inicializar una intermedia nueva.')
     action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--initialize', action='store_true')
     action.add_argument('--project', type=Path, metavar='SQLITE')
     action.add_argument('--publish', action='store_true')
     args = parser.parse_args()
-    if args.project:
-        project(args.work_db, args.project)
-    else:
-        print(json.dumps(publish(args.work_db), indent=2))
+    if args.seed and not args.initialize:
+        parser.error('--seed requiere --initialize.')
+    try:
+        if args.initialize:
+            print(bootstrap(args.work_db, args.seed))
+        elif args.project:
+            project(args.work_db, args.project)
+        else:
+            print(json.dumps(publish(args.work_db), indent=2))
+    except (OSError, ValueError, sqlite3.Error) as error:
+        parser.exit(1, str(error) + '\n')
 
 
 if __name__ == '__main__':

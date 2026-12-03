@@ -10,7 +10,14 @@
 
 `Actualizar-Datos.bat` ejecuta los comandos Java sobre la intermedia. Las
 operaciones de identidad usan esa misma base para registrar candidatos,
-consultas y decisiones. La interfaz se regenera explícitamente después de
+consultas y decisiones. En una descarga nueva, ejecuta primero `Actualizar-Datos.bat initialize-work`.
+Con un SQLite local válido, lo lee como semilla. Si falta, valida el embebido
+incluido y usa ese contenido para crear la intermedia privada. Para usar una
+copia específica, ejecuta `python -B -m tools.python.catalog.catalog_work --initialize --seed <copia.sqlite>`.
+La inicialización conserva cualquier intermedia existente y deja intactas la
+proyección y su embebido. La primera publicación puede crear el SQLite local.
+
+La interfaz se regenera explícitamente después de
 revisar el resultado:
 
 ```powershell
