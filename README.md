@@ -47,4 +47,4 @@ La base SQLite original y los tokens de acceso permanecen fuera del repositorio.
 
 La información técnica está en la [guía de arquitectura](docs/ARCHITECTURE.md),
 la [guía de datos compartidos](docs/GUI_CATALOG.md) y la
-[documentación del actualizador](catalog-classifier/README.md).
+[documentación del actualizador](tools/java/catalog-classifier/README.md).

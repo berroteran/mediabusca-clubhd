@@ -2,7 +2,7 @@
 
 `data/Club HD 2026.sqlite` es la única base editable del actualizador y de la
 exportación de V1 y V2. No se construye una segunda SQLite.
-`scripts/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
+`tools/python/catalog/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
 una única exportación comprimida con gzip y codificada en Base64 para ambas
 interfaces. Abra el `index.html` de la raíz y elija V1 o V2: el catálogo carga
 automáticamente, sin seleccionar archivos ni ejecutar un servidor.
@@ -47,7 +47,7 @@ La fuente conservó el mismo SHA-256 antes y después de copiarla.
 Después de actualizar la única base y cerrar el escritor:
 
 ```powershell
-python -B scripts/prepare_database.py
+python -B -m tools.python.catalog.prepare_database
 ```
 
 El comando prepara el mismo archivo y regenera `shared/catalog-embedded.js`.

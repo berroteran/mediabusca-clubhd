@@ -20,20 +20,20 @@ for %%A in (%*) do (
     exit /b 1
   )
 )
-if not exist catalog-classifier\target\catalog-classifier-1.0.0.jar (
-  call mvn -f catalog-classifier\pom.xml "-Dcatalog.build.directory=%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build" -Dmaven.test.skip=true package
+if not exist tools\java\catalog-classifier\target\catalog-classifier-1.0.0.jar (
+  call mvn -f tools\java\catalog-classifier\pom.xml "-Dcatalog.build.directory=%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build" -Dmaven.test.skip=true package
   if errorlevel 1 (
     pause
     exit /b 1
   )
-  if not exist catalog-classifier\target mkdir catalog-classifier\target
-  copy /y "%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build\catalog-classifier-1.0.0.jar" catalog-classifier\target\catalog-classifier-1.0.0.jar >nul
+  if not exist tools\java\catalog-classifier\target mkdir tools\java\catalog-classifier\target
+  copy /y "%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build\catalog-classifier-1.0.0.jar" tools\java\catalog-classifier\target\catalog-classifier-1.0.0.jar >nul
   if errorlevel 1 exit /b 1
 )
-java -jar catalog-classifier\target\catalog-classifier-1.0.0.jar %* --db "data\Club HD 2026.sqlite"
+java -jar tools\java\catalog-classifier\target\catalog-classifier-1.0.0.jar %* --db "data\Club HD 2026.sqlite"
 set "updateResult=%ERRORLEVEL%"
 if not "%updateResult%"=="0" exit /b %updateResult%
-python -B scripts\prepare_database.py
+python -B -m tools.python.catalog.prepare_database
 if errorlevel 1 set "updateResult=1"
 echo Resultado del proceso: %updateResult%
 pause

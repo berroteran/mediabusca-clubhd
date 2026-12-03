@@ -33,5 +33,18 @@ reclasificación global y exportación HTML se bloquean. Las categorías actuale
 se conservan. `build_gui_catalog.py` ahora es un alias del exportador compartido
 y no crea otra base de datos.
 
+## Herramientas
+
+Los lanzadores `Actualizar-Datos.bat` y `Preparar-Base.bat` están en la raíz.
+Ejecuta los módulos Python desde allí con
+`python -B -m tools.python.<grupo>.<módulo>`.
+
+| Ruta | Propósito |
+|---|---|
+| `tools/java/catalog-classifier/` | Actualizador Java 21, proyecto Maven, recursos y pruebas. |
+| `tools/python/catalog/` | Preparación, exportación y verificación de la base de la interfaz; mantenimiento de SQLite WASM. |
+| `tools/python/metadata/` | Importación de créditos, recuperación de detalles y pruebas. |
+| `tools/python/common/` | Localización de la raíz y contrato SQLite que comparten las herramientas. |
+
 Los documentos de propuestas o revisiones anteriores son históricos; no autorizan
 cambios de esquema ni describen el flujo actual.
