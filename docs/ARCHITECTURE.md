@@ -35,3 +35,6 @@ y no crea otra base de datos.
 
 Los documentos de propuestas o revisiones anteriores son históricos; no autorizan
 cambios de esquema ni describen el flujo actual.
+
+Decisión del 02/12/2026: **SCHEMA-2026-01 descartada; no usarla como instrucción
+de migración.** Se retiraron los documentos de esa propuesta por decisión del usuario.

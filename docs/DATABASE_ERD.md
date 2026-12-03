@@ -4,10 +4,6 @@
 
 # Una base operativa, dos interfaces
 
-**Esquema actualmente instalado.** La [propuesta siguiente](SCHEMA_PROPOSAL.md)
-define la tabla propia de variantes y la organización completa de las colecciones;
-su existencia en la documentación no implica que esté aplicada en SQLite.
-
 V1 (`v1/index.html`) y V2 (`v2/index.html`) consultan el mismo archivo
 `data/catalog.sqlite`. El selector concede acceso de lectura al archivo local;
 no crea otra base ni genera un catálogo incrustado en HTML.
