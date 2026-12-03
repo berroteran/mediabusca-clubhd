@@ -52,8 +52,9 @@
 .detail-imdb { flex-wrap: wrap; }
 .detail-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .6rem; }
 .detail-title { flex: 1 1 24rem; min-width: 0; }
-.detail-title h1 { margin: .1rem 0 .35rem; }
-.detail-title .detail-original-title { margin: 0; color: var(--muted); font-size: .85rem; }
+.detail-title h1 { margin: .1rem 0 .35rem; overflow-wrap: anywhere; }
+.detail-title .detail-original-title { margin: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+.detail-title-source { margin-top: 1rem; color: var(--muted); font-size: .75rem; }
 .detail-ratings { display: flex; align-items: flex-start; gap: 1rem; flex: 0 0 auto; margin-left: auto; }
 .detail-rating { display: grid; justify-items: center; gap: .3rem; color: var(--text); text-decoration: none; }
 .rating-label { color: var(--muted); font-size: .7rem; font-weight: 750; letter-spacing: .07em; }
@@ -64,9 +65,29 @@
 .tmdb-score-ring strong { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #081c22; font-size: .85rem; }
 .detail-rating:hover .rating-label { color: var(--text); text-decoration: underline; }
 .detail-rating:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: .2rem; }
-.detail-club-options { margin-top: 1rem; }
-.detail-club-options h2 { margin: 0 0 .5rem; font-size: 1rem; }
-.detail-club-options .button { max-width: 100%; overflow-wrap: anywhere; }
+.detail-info-links {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.detail-club-options {
+  --club-gold: #e0ba74;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--club-gold);
+  border-radius: .65rem;
+  background: #2b1a21;
+}
+.detail-club-options h2 { margin: 0 0 .75rem; color: var(--club-gold); font-size: 1rem; }
+.detail-club-options .button.primary {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-color: #ed4a50;
+  background: #862d38;
+  color: var(--text);
+}
+.detail-club-options .button.primary:hover { border-color: var(--club-gold); background: #a03843; }
+.detail-club-options .button.primary:focus-visible { outline: 2px solid var(--club-gold); outline-offset: 3px; }
 .imdb-icon {
   flex: 0 0 auto;
   border-radius: .2rem;

@@ -38,8 +38,13 @@ window.startCatalogV2 = function() {
   const state = {category: 'ALL', page: 0, initial: '', edition: '', quality: '', genre: '', rating: '', library: ''};
   const movies = Object.values(catalog.movies);
   const directorsById = new Map();
+  const directingRoles = {
+    'series-director': 'dirección de serie',
+    'sequence-director': 'dirección de secuencias',
+  };
   for (const movie of movies) {
     for (const credit of movie.directorCredits || []) {
+      if (credit.role) continue;
       if (!Number.isInteger(credit.personId) || credit.personId <= 0) continue;
       if (!directorsById.has(credit.personId)) directorsById.set(credit.personId, {
         id: credit.personId, name: credit.name, profileImageUrl: credit.profileImageUrl, movieIds: new Set(),
@@ -273,7 +278,8 @@ window.startCatalogV2 = function() {
       select('Biblioteca', ['Disponible', 'No disponible'], state.library, reset('library')));
   }
   function matchesLinkFilters(link) {
-    return (!state.quality || link.quality === state.quality)
+    return (state.category !== 'SHORT_FILMS' || (link.isCorto && !link.isPack))
+      && (!state.quality || link.quality === state.quality)
       && (!state.edition || publicationInfo(link).editions.includes(state.edition));
   }
 
@@ -288,14 +294,16 @@ window.startCatalogV2 = function() {
   function visibleMovies() {
     const selected = category(state.category) || category('ALL');
     const allowed = new Set(selected.movieIds.map(Number));
-    const linkFilterActive = state.edition || state.quality;
+    const linkFilterActive = state.edition || state.quality || state.category === 'SHORT_FILMS';
     return movies.filter(movie => {
       if (!allowed.has(Number(movie.id))) return false;
       if (state.initial && titleInitial(movie.title) !== state.initial) return false;
-      if (linkFilterActive && !sourceLinks(movie).some(matchesLinkFilters)) return false;
+      const matchingLinks=linkFilterActive?sourceLinks(movie).filter(matchesLinkFilters):sourceLinks(movie);
+      if (linkFilterActive && !matchingLinks.length) return false;
       if (state.genre && !(movie.genres || []).includes(state.genre)) return false;
-      if (state.library === 'Disponible' && !movie.jellyfinAvailable) return false;
-      if (state.library === 'No disponible' && movie.jellyfinAvailable) return false;
+      const available=state.category==='SHORT_FILMS'?matchingLinks.some(link=>link.jellyfinAvailable):movie.jellyfinAvailable;
+      if (state.library === 'Disponible' && !available) return false;
+      if (state.library === 'No disponible' && available) return false;
       if (state.rating) { const [minimum, maximum] = state.rating.split('–').map(Number); if (typeof movie.imdbRating !== 'number' || movie.imdbRating < minimum || movie.imdbRating > maximum) return false; }
       return true;
     }).sort((left, right) => collator.compare(left.title, right.title));
@@ -429,7 +437,7 @@ window.startCatalogV2 = function() {
       controls());
     const cards = shown.map(movie => {
       const links = sourceLinks(movie);
-      return movieCard(movie, null, state.edition || state.quality ? links.filter(matchesLinkFilters) : links);
+      return movieCard(movie, null, state.edition || state.quality || state.category === 'SHORT_FILMS' ? links.filter(matchesLinkFilters) : links);
     });
     const content = cards.length ? element('div', {class: 'grid movie-grid'}, ...cards)
       : element('p', {class: 'empty', text: 'No hay películas que coincidan con los filtros.'});
@@ -465,10 +473,39 @@ window.startCatalogV2 = function() {
       element('div', {class: 'cast-grid'}, ...cards)));
   }
 
+  let localImdbTitles;
+  function loadLocalImdbTitles() {
+    if (!localImdbTitles) {
+      localImdbTitles = new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = '../private/imdb-titles.js';
+        script.onload = () => resolve(window.MediaBuscaImdbTitles);
+        script.onerror = () => resolve(undefined);
+        document.head.append(script);
+      });
+    }
+    return localImdbTitles;
+  }
+
   async function renderMovie(id) {
     const requestedRoute = route();
     const movie = catalog.movies[id]; if (!movie) return setView(element('p', {class: 'empty', text: 'Película no encontrada.'}));
-    const name = 'movies-' + (Number(id) % manifest.movieChunkCount); const chunk = await load(name, 'data/' + name + '.js'); const detail = chunk.movies[id] || {}; if (disposed || requestedRoute !== route()) return;
+    const name = 'movies-' + (Number(id) % manifest.movieChunkCount);
+    const [chunk, imdbTitles] = await Promise.all([
+      load(name, 'data/' + name + '.js'),
+      location.protocol === 'file:' && movie.imdbId &&
+        (movie.matchStatus === 'MATCHED' || movie.matchStatus === 'IDENTIFIED_IMDB_ONLY')
+        ? loadLocalImdbTitles()
+        : undefined,
+    ]);
+    if (disposed || requestedRoute !== route()) return;
+    const detail = chunk.movies[id] || {};
+    const [spanish, english, imdbOriginal] = imdbTitles?.[movie.imdbId] || [];
+    const titles = [spanish];
+    if (english && spanish?.toLocaleLowerCase('es') !== english.toLocaleLowerCase('en')) titles.push(english);
+    const localizedTitle = titles.filter(Boolean).join(' / ');
+    const heading = localizedTitle ? localizedTitle + ' (' + movie.releaseLabel + ')' : movie.title;
+    const originalTitle = imdbOriginal || movie.originalTitle?.trim();
     const imdb = movie.imdbId && element('a', {class: 'button detail-external detail-imdb', href: 'https://www.imdb.com/title/' + movie.imdbId + '/', target: '_blank', rel: 'noopener noreferrer'},
       element('span', {class: 'imdb-icon', 'aria-hidden': 'true', text: 'IMDB'}),
       element('span', {text: 'Ver en IMDB'}));
@@ -502,14 +539,13 @@ window.startCatalogV2 = function() {
       class: 'chip genre-link', href: '#' + catalogRouteFor({genre}),
       'aria-label': 'Ver películas de género ' + genre, text: genre,
     }));
-    const awards = (detail.awards || []).map(award => element('li', {},
-      element('strong', {text: award.body}),
-      element('span', {text: award.name + ' (' + award.result + ')'})));
     const directorNames = (movie.directorCredits || []).length
-      ? movie.directorCredits.map(credit => element('a', {
-        class: 'director-name director-link', href: '#/director/' + credit.personId + '?pelicula=' + movie.id,
-        title: 'Ver películas dirigidas por ' + credit.name, text: credit.name,
-      }))
+      ? movie.directorCredits.map(credit => credit.role
+        ? element('span', {class: 'director-name', text: credit.name + ' (' + (directingRoles[credit.role] || credit.role) + ')'})
+        : element('a', {
+          class: 'director-name director-link', href: '#/director/' + credit.personId + '?pelicula=' + movie.id,
+          title: 'Ver películas dirigidas por ' + credit.name, text: credit.name,
+        }))
       : (movie.directors || []).map(name => element('span', {class: 'director-name', text: name}));
     const metadata = element('table', {class: 'detail-metadata', 'aria-label': 'Dirección, guion, géneros y premios'},
       element('tbody', {},
@@ -524,14 +560,15 @@ window.startCatalogV2 = function() {
           element('td', {}, genres.length ? element('div', {class: 'chips'}, ...genres) : element('span', {class: 'muted', text: 'Sin géneros registrados.'}))),
         element('tr', {},
           element('th', {scope: 'row', text: 'Premios'}),
-          element('td', {}, awards.length ? element('ul', {class: 'detail-awards'}, ...awards) : element('span', {class: 'muted', text: 'Sin premios registrados.'})))));
+          element('td', {}, window.renderMovieAwards(detail.awards)))));
     setView(element('article', {class: 'movie-detail'},
       element('aside', {class: 'detail-sidebar', 'aria-label': 'Póster y ficha técnica'},
         moviePoster(movie), metadata),
       element('div', {class: 'detail-body'},
         element('header', {class: 'detail-heading'},
-          element('div', {class: 'detail-title'}, element('h1', {text: movie.title}),
-            movie.originalTitle && element('p', {class: 'detail-original-title', text: 'Título original: ' + movie.originalTitle})),
+          element('div', {class: 'detail-title'}, element('h1', {text: heading}),
+            originalTitle && element('p', {class: 'detail-original-title'}, 'Título original: ',
+              element('bdi', {text: originalTitle}))),
           ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings)),
         movie.jellyfinAvailable && element('span', {class: 'owned', title: 'Disponible en mi Biblioteca', text: '✓ La tengo'}),
         element('p', {class: 'detail-overview', text: detail.overview || 'Sin sinopsis registrada.'}),
@@ -539,7 +576,11 @@ window.startCatalogV2 = function() {
         element('section', {class: 'detail-club-options', 'aria-labelledby': 'club-options-heading'},
           element('h2', {id: 'club-options-heading', text: 'Opciones en Club HD'}),
           element('div', {class: 'link-list'}, ...linkButtons(detail.links || []))),
-        ...castSections(detail.cast || []))));
+        ...castSections(detail.cast || []),
+        (localizedTitle || imdbOriginal) &&
+          element('footer', {class: 'detail-title-source'}, 'Information courtesy of ',
+          element('a', {href: 'https://www.imdb.com', target: '_blank', rel: 'noopener noreferrer', text: 'IMDb'}),
+          '. Used with permission.'))));
   }
   async function actorData(id) { const initial = catalog.actorLookup[id]; if (!initial) return null; const chunk = await load('actors-' + initial, 'data/actors-' + initial + '.js'); return (chunk.actors || []).find(actor => String(actor.id) === String(id)) || null; }
   async function renderActors() {

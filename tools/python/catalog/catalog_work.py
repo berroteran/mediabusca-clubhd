@@ -1,0 +1,245 @@
+"""Build the browser catalog from the private maintenance database."""
+import argparse
+from contextlib import closing
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+from tools.python.common.protection import require_work_target
+from tools.python.catalog.export_embedded_catalog import build_export
+from tools.python.common.single_database import DATABASE, FIELDS, ROOT, WORK_DATABASE, validate_schema
+
+EMBEDDED = ROOT / 'shared/catalog-embedded.js'
+AWARD_FIELDS = FIELDS['movie_award']
+WORK_TABLES = {'work_item', 'candidate', 'attempt', 'catalog_work_meta',
+               'work_artifact', 'work_artifact_ref'}
+
+
+def identifier(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def connect(path, mode='ro'):
+    path = path.resolve() if mode == 'ro' else require_work_target(path)
+    return sqlite3.connect(path.as_uri() + '?mode=' + mode, uri=True, timeout=15)
+
+
+def verify(db):
+    if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+        raise ValueError('SQLite integrity check failed.')
+    if db.execute('PRAGMA foreign_key_check').fetchone():
+        raise ValueError('SQLite foreign key check failed.')
+
+
+def work_catalog(db):
+    if not db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='catalog_work_meta'").fetchone():
+        raise ValueError('Se requiere una base intermedia inicializada.')
+    marker = db.execute("SELECT source_catalog FROM catalog_work_meta WHERE version=1").fetchone()
+    if not marker:
+        raise ValueError('Se requiere una base intermedia inicializada.')
+    return marker[0]
+
+
+def validate_work_schema(db, *, optional=None):
+    work_catalog(db)
+    found = {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+    if found != set(FIELDS) | WORK_TABLES:
+        raise ValueError('Esquema de mantenimiento inesperado.')
+    optional = optional or {}
+    for table, fields in FIELDS.items():
+        columns = {r[1] for r in db.execute(f'PRAGMA table_info({identifier(table)})')}
+        expected = set(fields.split()) | ({'event_key'} if table == 'movie_award' else set())
+        if columns - expected or expected - columns - set(optional.get(table, ())):
+            raise ValueError(f'Columnas inesperadas en {table}.')
+
+
+def catalog_objects(db):
+    return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                      "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid").fetchall()
+
+
+def copy_catalog(src, dst, *, project):
+    objects = catalog_objects(src)
+    found = {name for kind, name, _, _ in objects if kind == 'table'}
+    if found - WORK_TABLES != set(FIELDS):
+        raise ValueError('El esquema de origen no contiene las 21 tablas esperadas.')
+    for kind, name, _, ddl in objects:
+        if kind != 'table' or name not in FIELDS:
+            continue
+        columns = FIELDS[name].split()
+        actual = [r[1] for r in src.execute(f'PRAGMA table_info({identifier(name)})')]
+        if name == 'movie_award' and project:
+            if set(actual) != set(columns) | {'event_key'}:
+                raise ValueError('El esquema intermedio de premios no está migrado.')
+            # The event hash is only used to reconcile results in the work database.
+            ddl = """CREATE TABLE movie_award (
+                movie_id INTEGER NOT NULL REFERENCES movie(id) ON DELETE CASCADE,
+                awarding_body TEXT NOT NULL, award_name TEXT NOT NULL,
+                result TEXT NOT NULL CHECK(result IN ('WIN','NOMINATION')),
+                award_year INTEGER, ceremony TEXT, recipients_json TEXT NOT NULL DEFAULT '[]'
+                    CHECK(json_valid(recipients_json) AND json_type(recipients_json)='array'),
+                source_name TEXT NOT NULL, source_url TEXT
+            )"""
+        elif name != 'movie_award' and actual != columns:
+            raise ValueError(f'Columnas inesperadas en {name}.')
+        else:
+            columns = actual
+        column_sql = ','.join(map(identifier, columns))
+        marks = ','.join('?' for _ in columns)
+        table = identifier(name)
+        dst.execute(ddl)
+        dst.executemany(f'INSERT INTO {table} ({column_sql}) VALUES ({marks})',
+                        src.execute(f'SELECT {column_sql} FROM {table}'))
+    for kind, _, table, ddl in objects:
+        if kind in ('index', 'trigger') and table in FIELDS:
+            if not (project and table == 'movie_award'):
+                dst.execute(ddl)
+    if project:
+        dst.execute('CREATE INDEX movie_award_by_movie ON movie_award(movie_id)')
+
+
+def archive(db, role, name, data):
+    sha = hashlib.sha256(data).hexdigest()
+    codec = 'raw' if data.startswith(b'\x1f\x8b') else 'gzip'
+    payload = data if codec == 'raw' else gzip.compress(data, mtime=0)
+    db.execute('INSERT OR IGNORE INTO work_artifact VALUES(?,?,?,?)',
+               (sha, codec, len(data), payload))
+    latest = db.execute('SELECT sha256 FROM work_artifact_ref WHERE role=? AND name=? ORDER BY id DESC LIMIT 1',
+                        (role, name)).fetchone()
+    if latest is None or latest[0] != sha:
+        db.execute('INSERT INTO work_artifact_ref(sha256,role,name) VALUES(?,?,?)', (sha, role, name))
+    return sha
+
+
+def read_artifact(db, sha):
+    row = db.execute('SELECT codec,source_bytes,payload FROM work_artifact WHERE sha256=?', (sha,)).fetchone()
+    if row is None:
+        raise ValueError(f'Artefacto intermedio faltante: {sha}')
+    codec, size, stored = row
+    data = stored if codec == 'raw' else gzip.decompress(stored)
+    if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+        raise ValueError(f'Artefacto intermedio inválido: {sha}')
+    return data
+
+
+def latest_artifact(db, role, name):
+    row = db.execute('SELECT sha256 FROM work_artifact_ref WHERE role=? AND name=? ORDER BY id DESC LIMIT 1',
+                     (role, name)).fetchone()
+    if row is None:
+        raise ValueError(f'No hay un artefacto archivado: {role}/{name}')
+    return read_artifact(db, row[0])
+
+
+def initialize(work, seed, source_catalog):
+    if work.resolve() in (seed.resolve(), DATABASE.resolve(), EMBEDDED.resolve()):
+        raise ValueError('El destino intermedio debe ser independiente de la interfaz.')
+    with closing(connect(work, 'rw')) as dst, closing(connect(seed)) as src, dst:
+        dst.execute('BEGIN IMMEDIATE')
+        if any(kind == 'table' and name == 'catalog_work_meta' for kind, name, _, _ in catalog_objects(dst)):
+            work_catalog(dst)
+            return
+        required = {'work_item', 'candidate', 'attempt'}
+        if {name for kind,name,_,_ in catalog_objects(dst) if kind == 'table'} != required:
+            raise ValueError('Se requiere una copia de la auxiliar de identidades existente.')
+        dst.execute('CREATE TABLE catalog_work_meta(version INTEGER PRIMARY KEY CHECK(version=1), source_catalog TEXT NOT NULL)')
+        dst.execute('INSERT INTO catalog_work_meta VALUES(1,?)', (str(source_catalog.resolve()),))
+        dst.execute('CREATE TABLE work_artifact(sha256 TEXT PRIMARY KEY, codec TEXT NOT NULL, source_bytes INTEGER NOT NULL, payload BLOB NOT NULL)')
+        dst.execute("""CREATE TABLE work_artifact_ref(
+            id INTEGER PRIMARY KEY,
+            sha256 TEXT NOT NULL REFERENCES work_artifact(sha256),
+            role TEXT NOT NULL, name TEXT NOT NULL, recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        dst.execute('CREATE INDEX work_artifact_latest ON work_artifact_ref(role,name,id)')
+        src.execute('BEGIN')
+        copy_catalog(src, dst, project=False)
+        verify(dst)
+
+
+def project(work, output):
+    if work.resolve() == output.resolve() or output.exists():
+        raise ValueError('La proyección requiere una ruta nueva.')
+    with closing(connect(work)) as src, closing(sqlite3.connect(require_work_target(output))) as dst:
+        src.execute('BEGIN')
+        validate_work_schema(src)
+        dst.execute('BEGIN')
+        copy_catalog(src, dst, project=True)
+        validate_schema(dst)
+        verify(dst)
+        dst.commit()
+        dst.execute('VACUUM')
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def scratch_root():
+    location = Path(os.environ['LOCALAPPDATA']) / 'Codex/scratch'
+    if location.resolve() != location.absolute():
+        raise ValueError('La ruta temporal está redirigida.')
+    location.mkdir(parents=True, exist_ok=True)
+    return location
+
+
+def publish(work, *, expected=None):
+    with tempfile.TemporaryDirectory(prefix='club-hd-projection-', dir=scratch_root()) as folder:
+        folder = Path(folder)
+        projected = folder / DATABASE.name
+        project(work, projected)
+        script, metadata = build_export(projected, file_name=DATABASE.name)
+        asset = folder / EMBEDDED.name
+        asset.write_text(script, encoding='ascii', newline='\n')
+        pairs = [(projected, DATABASE), (asset, EMBEDDED)]
+        for _, target in pairs:
+            if target.resolve() != target.absolute() or not target.is_file():
+                raise ValueError(f'Destino de interfaz inesperado: {target}')
+        current = {target: digest(target) for _, target in pairs}
+        if expected is not None and tuple(current.values()) != expected:
+            raise ValueError('La base o el embebido cambió desde el piloto.')
+        if any(Path(str(DATABASE)+suffix).exists() for suffix in ('-wal','-journal','-shm')):
+            raise ValueError('La base de interfaz tiene un escritor activo.')
+        rollback = {}
+        for _, target in pairs:
+            backup = folder / (target.name + '.backup')
+            shutil.copyfile(target, backup)
+            if digest(backup) != current[target]:
+                raise ValueError(f'El archivo cambió mientras se preparaba la publicación: {target}')
+            rollback[target] = backup
+        attempted = []
+        try:
+            for source, target in pairs:
+                if digest(target) != current[target]:
+                    raise ValueError(f'El archivo cambió antes de publicar: {target}')
+                attempted.append(target)
+                shutil.copyfile(source, target)
+                if digest(source) != digest(target):
+                    raise OSError(f'La verificación de copia falló: {target}')
+        except BaseException:
+            for target in reversed(attempted):
+                shutil.copyfile(rollback[target], target)
+            raise
+        return metadata
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--work-db', type=Path, default=WORK_DATABASE)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--project', type=Path, metavar='SQLITE')
+    action.add_argument('--publish', action='store_true')
+    args = parser.parse_args()
+    if args.project:
+        project(args.work_db, args.project)
+    else:
+        print(json.dumps(publish(args.work_db), indent=2))
+
+
+if __name__ == '__main__':
+    main()

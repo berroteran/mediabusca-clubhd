@@ -3,7 +3,7 @@
 Paquete oficial `@sqlite.org/sqlite-wasm`, versión `3.54.1-build1` (SQLite 3.54.1).
 Origen: https://github.com/sqlite/sqlite-wasm y https://sqlite.org/wasm/.
 
-`scripts/vendor_sqlite.py` descarga esa versión y verifica el tarball con
+`tools/python/catalog/vendor_sqlite.py` descarga esa versión y verifica el tarball con
 SHA-512 antes de construir `shared/vendor/sqlite-runtime.js`. Conserva el
 código y las cabeceras de licencia. La adaptación elimina la exportación ESM
 y sustituye `import.meta.url` por un marcador sin red; se proporcionan los bytes WASM.

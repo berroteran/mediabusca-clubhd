@@ -8,7 +8,8 @@ el atributo `title` del enlace. Los valores ausentes no generan una calificació
 El catálogo mantiene sus 21 tablas. `movie` incorpora `original_title`,
 `tmdb_rating` y `tmdb_rating_date`. El trigger `movie_details_identity_change`
 invalida estos tres campos si cambia el identificador TMDB de la película.
-El repositorio compacto guarda estos datos cuando recibe detalles TMDB. Una puntuación sin votos no se guarda.
+El repositorio compacto y la aplicación de identidades guardan estos datos
+cuando reciben detalles TMDB. Una puntuación sin votos no se guarda.
 
 Las fotografías se leen de `actor_profile.profile_image_url`, asociadas al
 identificador TMDB de cada actor. Se mantiene «Sin imagen» cuando falta el dato
@@ -16,7 +17,7 @@ o falla la carga de la imagen remota.
 
 ## Recuperación desde una fuente histórica
 
-`scripts/restore_movie_details.py` amplía el esquema y completa únicamente los
+`tools/python/metadata/restore_movie_details.py` amplía el esquema y completa únicamente los
 datos faltantes. Coteja el identificador TMDB y el año de la película, además
 del identificador IMDB cuando está presente. Recupera las URLs de actores por
 su identificador TMDB, únicamente para personas incluidas en el reparto actual.
@@ -28,8 +29,8 @@ datos anteriores, las claves foráneas y la integridad SQLite. La repetición
 sobre el mismo catálogo no vuelve a modificar los valores recuperados.
 
 ```powershell
-python -B scripts/restore_movie_details.py --database <destino.sqlite> --source <historico.db> --report <reporte-local.json>
-python -B scripts/export_embedded_catalog.py --scratch-dir <carpeta-local>
+python -B -m tools.python.metadata.restore_movie_details --database <destino.sqlite> --source <historico.db> --report <reporte-local.json>
+python -B -m tools.python.catalog.export_embedded_catalog --scratch-dir <carpeta-local>
 ```
 
 Las puntuaciones recuperadas conservan su fecha histórica. Las URLs recuperadas
@@ -48,8 +49,8 @@ La importación inicial utiliza las instantáneas TMDB verificadas de la fuente
 histórica y consulta únicamente los identificadores que faltan en ellas:
 
 ```powershell
-python -B scripts/import_writing_credits.py prepare --database <catalogo.sqlite> --source <historico.db> --token-file <token-local> --stage <creditos-local.json>
-python -B scripts/import_writing_credits.py apply --database <copia.sqlite> --stage <creditos-local.json> --report <reporte-local.json>
+python -B -m tools.python.metadata.import_writing_credits prepare --database <catalogo.sqlite> --source <historico.db> --token-file <token-local> --stage <creditos-local.json>
+python -B -m tools.python.metadata.import_writing_credits apply --database <copia.sqlite> --stage <creditos-local.json> --report <reporte-local.json>
 ```
 
 Tras validar la copia, aplicar el mismo archivo al catálogo respaldado y volver
@@ -58,8 +59,8 @@ datos existentes. Si falta la fila de metadata, se crea con los nombres de
 dirección y guion obtenidos; idioma y géneros quedan sin datos conocidos.
 `movie_writers_identity_change` invalida los guionistas si cambia el ID TMDB.
 
-El cliente TMDB y las rutas de enriquecimiento y corrección también conservan
-los guionistas en posteriores actualizaciones.
+El cliente TMDB y las rutas de enriquecimiento, corrección y aplicación de
+identidades también conservan los guionistas en posteriores actualizaciones.
 
 ## Fichas de directores en V2
 
@@ -76,8 +77,8 @@ flujos existentes. Los créditos y retratos se recuperan de las instantáneas TM
 disponibles, consultando solo las películas sin una instantánea válida:
 
 ```powershell
-python -B scripts/import_director_credits.py prepare --database <catalogo.sqlite> --source <historico.db> --token-file <token-local> --stage <directores-local.json>
-python -B scripts/import_director_credits.py apply --database <copia.sqlite> --stage <directores-local.json> --report <reporte-local.json>
+python -B -m tools.python.metadata.import_director_credits prepare --database <catalogo.sqlite> --source <historico.db> --token-file <token-local> --stage <directores-local.json>
+python -B -m tools.python.metadata.import_director_credits apply --database <copia.sqlite> --stage <directores-local.json> --report <reporte-local.json>
 ```
 
 Validar la copia antes de aplicar sobre el catálogo respaldado y regenerar la

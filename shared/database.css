@@ -14,3 +14,17 @@ body.is-loading{overflow:hidden}
 .loading-spinner{width:2.75rem;height:2.75rem;box-sizing:border-box;border:3px solid #45454b;border-top-color:#ef6557;border-radius:50%;animation:cinemateca-spin .85s linear infinite}
 @keyframes cinemateca-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+
+.movie-awards { min-width: 0; }
+.movie-awards > summary { cursor: pointer; }
+.movie-awards > summary svg { vertical-align: text-bottom; margin-inline: .25rem .35rem; color: #d3a94c; }
+.movie-award-groups { display: grid; gap: .6rem; margin-block: .5rem; }
+.movie-award-group { padding-inline-start: .55rem; border-inline-start: 1px solid currentColor; }
+.movie-award-group > ul { display: grid; gap: .4rem; margin: .35rem 0 0; padding: 0; list-style: none; }
+.movie-award-group .movie-award-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .55rem; padding: 0; margin: 0; border: 0; background: transparent; overflow-wrap: anywhere; }
+.movie-award-result { font-size: .85em; }
+.movie-award-win { font-weight: 700; }
+.movie-award-credit, .movie-award-source { font-size: .85em; }
+.movie-award-source { text-decoration: underline; }
+.movie-awards-empty { font-size: .85em; opacity: .75; }
+body[data-version="v1"] .movie-list > li > :is(.movie-awards, .movie-awards-empty) { flex-basis: 100%; margin-block: .2rem; }

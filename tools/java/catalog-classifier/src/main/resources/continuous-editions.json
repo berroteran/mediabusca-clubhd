@@ -1,0 +1,41 @@
+[
+  {
+    "key":"movie:2150","movieId":2150,"imdbId":"tt2262308","tmdbTvId":56295,"year":2012,"linkId":2651,"runtimeMinutes":91,
+    "sourceUrl":"https://club-hd.com/threads/halo-4-forward-unto-dawn-2012-720p-bdrip-dual-latino-ingles-subt-esp-ciencia-ficcion-accion.1511/",
+    "sourceBodySha256":"945624ce9448d1189ddb96033f4b8f21f0c08f27f3f5c25df2de70f11e653ab6",
+    "imdbDirectorIds":["nm0376664"],"imdbDirectorNames":["Stewart Hendler"],
+    "imdbWriterIds":["nm2634956","nm1054609","nm1365150"],
+    "cast":[{"id":1086957,"name":"Thom Green","imdbId":"nm2964015"},{"id":5529,"name":"Anna Popplewell","imdbId":"nm0691600"},{"id":84222,"name":"Daniel Cudmore","imdbId":"nm1214436"},{"id":1114368,"name":"Enisha Brewster","imdbId":"nm3964998"}],
+    "primaryUrls":["https://www.imdb.com/title/tt2262308/","https://tv.apple.com/us/movie/halo-4-forward-unto-dawn/umc.cmc.1hz97gvanlwz6no5bbl1kym2k?l=es","https://mb.cision.com/Public/110/9269203/81235f647949855a.pdf"]
+  },
+  {
+    "key":"movie:2151","movieId":2151,"imdbId":"tt4856322","tmdbTvId":77184,"year":2015,"linkId":2652,"runtimeMinutes":64,
+    "sourceUrl":"https://club-hd.com/threads/halo-the-fall-of-reach-2015-1080p-bdrip-dual-latino-ingles-subt-esp-animacion.6809/",
+    "sourceBodySha256":"23614393c54642f485d7495834f0bb9c5cb575eec7547a81e3d8daf3c0b967bd",
+    "imdbDirectorIds":["nm1053991"],"imdbDirectorNames":["Ian Kirby"],
+    "imdbWriterIds":["nm1582614","nm12073013","nm1236620","nm1365150"],
+    "cast":[{"id":1542390,"name":"Steve Downes","imdbId":"nm1091994"},{"id":937568,"name":"Jen Taylor","imdbId":"nm1071768"},{"id":1116115,"name":"Michelle Lukes","imdbId":"nm1495675"}],
+    "trailerUrl":"https://www.youtube.com/watch?v=2SGy1W4Vsjg",
+    "primaryUrls":["https://www.imdb.com/title/tt4856322/","https://tv.apple.com/us/movie/halo-the-fall-of-reach/umc.cmc.2nk1o2u1wzlq933m3k069jwk1"]
+  },
+  {
+    "key":"movie:3898","movieId":3898,"imdbId":"tt21970564","tmdbTvId":207567,"year":2022,"linkId":4793,"runtimeMinutes":64,
+    "sourceUrl":"https://club-hd.com/threads/pokemon-the-arceus-chronicles-2022-1080p-nf-web-dl-dual-latino-ingles-subt-esp-animacion-aventuras.27478/",
+    "sourceBodySha256":"b968e286df41fb743270aff289aa4d93f6f667ebb3e1fea891519e995a2eb9aa",
+    "imdbDirectorIds":["nm2804598","nm5977285"],"imdbDirectorNames":["Yuji Asada","Daiki Tomiyasu"],
+    "imdbWriterIds":["nm0846969"],
+    "cast":[{"id":65424,"name":"Rica Matsumoto","imdbId":"nm0559551"},{"id":1325962,"name":"Daiki Yamashita","imdbId":"nm5693918"},{"id":9710,"name":"Megumi Toyoguchi","imdbId":"nm1123476"},{"id":73044,"name":"Ikue Otani","imdbId":"nm0649026"},{"id":65427,"name":"Yuji Ueda","imdbId":"nm0879936"},{"id":134196,"name":"Tomo Sakurai","imdbId":"nm0757328"}],
+    "trailerUrl":"https://www.youtube.com/watch?v=rHimPkAq5V8",
+    "primaryUrls":["https://www.imdb.com/title/tt21970564/","https://press.pokemon.com/en/Pokemon-Announces-Animated-Special-Pokemon-The-Arceus-Chronicles","https://www.netflix.com/title/81605060"]
+  },
+  {
+    "key":"movie:419","movieId":419,"imdbId":"tt11639062","tmdbTvId":98137,"year":2021,"linkId":503,"runtimeMinutes":136,
+    "sourceUrl":"https://club-hd.com/threads/aquaman-king-of-atlantis-2021-1080p-amzn-web-dl-latino-ingles-subt-esp-accion.27024/",
+    "sourceBodySha256":"e85e515afe7956eee6251d283bb0573f46157be5fd35d06c778046351c1e4bb3",
+    "imdbDirectorIds":["nm8714941"],"imdbDirectorNames":["Keith Pakiz"],
+    "imdbWriterIds":["nm2802742","nm3033021","nm3831411","nm3095779","nm0424315","nm3542504","nm7100009","nm4577601","nm0918816"],
+    "cast":[{"id":111698,"name":"Cooper Andrews","imdbId":"nm2415276"},{"id":94098,"name":"Gillian Jacobs","imdbId":"nm1843026"},{"id":539,"name":"Thomas Lennon","imdbId":"nm0502073"},{"id":74337,"name":"Dana Snyder","imdbId":"nm1075468"}],
+    "trailerUrl":"https://www.youtube.com/watch?v=MBeVJqRyDG4",
+    "primaryUrls":["https://www.imdb.com/title/tt11639062/","https://tv.apple.com/us/movie/aquaman-king-of-atlantis/umc.cmc.6q50yv2cjp8wgktozr6erjp8w","https://www.dc.com/tv/aquaman-king-of-atlantis-2021"]
+  }
+]

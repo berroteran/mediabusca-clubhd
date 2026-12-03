@@ -101,6 +101,7 @@ return (() => {
         item.append(variants);
       }
       else { const link = document.createElement('a'); link.href = movie.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = movie.title; link.title = movie.sourceTitle; item.append(link); if (movie.linkQuality) { const quality = document.createElement('span'); quality.className = 'quality-badge'; quality.textContent = movie.linkQuality; quality.title = 'Calidad declarada por este enlace'; item.append(quality); } if (movie.jellyfinAvailable) { const badge = document.createElement('span'); badge.className = 'jellyfin-badge'; badge.textContent = '✓ La tengo'; badge.title = 'Esta resolución está disponible en mi Biblioteca'; item.append(badge); } }
+      if (!movie.missing && movie.id) item.append(window.renderMovieAwards(movie.awards));
       list.append(item);
     }
     return list;
@@ -261,8 +262,7 @@ return (() => {
       if (details.imdbId) { const imdb = document.createElement('a'); imdb.className = 'actor-link'; imdb.href = 'https://www.imdb.com/title/' + encodeURIComponent(details.imdbId) + '/'; imdb.target = '_blank'; imdb.rel = 'noopener noreferrer'; imdb.textContent = 'IMDb'; links.append(imdb); }
       if (details.trailerYouTubeKey) { const trailer = document.createElement('a'); trailer.className = 'actor-link'; trailer.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(details.trailerYouTubeKey); trailer.target = '_blank'; trailer.rel = 'noopener noreferrer'; trailer.textContent = 'Tráiler en YouTube'; links.append(trailer); }
       content.append(links);
-      const awards = details.awards || [];
-      if (awards.length) { const section = document.createElement('section'), label = document.createElement('div'), awardList = document.createElement('ul'); section.className = 'actor-awards'; label.className = 'actor-cast-label'; label.textContent = 'Premios registrados'; awardList.className = 'actor-awards-list'; for (const award of awards) { const awardItem = document.createElement('li'), result = document.createElement('span'); awardItem.className = 'actor-award'; awardItem.textContent = award.body + ' · ' + award.name + ' '; result.className = 'actor-award-result'; result.textContent = award.result === 'WIN' ? 'Ganador' : award.result; awardItem.append(result); awardList.append(awardItem); } section.append(label, awardList); content.append(section); }
+      content.append(window.renderMovieAwards(details.awards));
       const genres = details.genres || [];
       if (genres.length) { const section = document.createElement('section'), label = document.createElement('div'), genreList = document.createElement('ul'); section.className = 'actor-genres'; label.className = 'actor-cast-label'; label.textContent = 'Géneros'; genreList.className = 'actor-genre-list'; for (const genre of genres) { const genreItem = document.createElement('li'); genreItem.className = 'actor-genre'; genreItem.textContent = genre; genreList.append(genreItem); } section.append(label, genreList); content.append(section); }
       const cast = [...(castByMovie.get(movie.id) || [])].sort((left, right) => left.castOrder - right.castOrder);
@@ -391,7 +391,10 @@ return (() => {
     navigate(categoryRoute(index), categories[index].code === 'ALL'
       ? {quality: '', genre: '', rating: '', library: '', initial: ''} : {});
   }));
-  const filterChange = filters => navigate(categoryRoute(categories.findIndex(category => category.code === 'ALL')), filters);
+  const filterChange = filters => {
+    const code=currentRoute.category==='SHORT_FILMS'?'SHORT_FILMS':'ALL';
+    navigate(categoryRoute(categories.findIndex(category=>category.code===code)),filters);
+  };
   qualitySelect.addEventListener('change', () => filterChange({quality: qualitySelect.value}));
   genreSelect.addEventListener('change', () => filterChange({genre: genreSelect.value}));
   imdbRatingSelect.addEventListener('change', () => filterChange({rating: imdbRatingSelect.value}));

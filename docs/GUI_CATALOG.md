@@ -1,8 +1,8 @@
 # Club HD 2026: base compartida de las interfaces
 
-`data/Club HD 2026.sqlite` es la única base editable del actualizador y de la
-exportación de V1 y V2. No se construye una segunda SQLite.
-`scripts/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
+`data/Club HD 2026.sqlite` es la proyección de lectura de V1 y V2.
+Se regenera a partir de la base intermedia privada del actualizador.
+`tools/python/catalog/export_embedded_catalog.py` la convierte en `shared/catalog-embedded.js`:
 una única exportación comprimida con gzip y codificada en Base64 para ambas
 interfaces. Abra el `index.html` de la raíz y elija V1 o V2: el catálogo carga
 automáticamente, sin seleccionar archivos ni ejecutar un servidor.
@@ -22,10 +22,36 @@ No se copiaron motores, disparadores de auditoría ni registros internos.
 - Categorías y asignaciones; sagas, colecciones editoriales y sus miembros pendientes.
 - Premios y nominaciones mostrados; vídeos YouTube utilizados como candidatos a tráiler.
 
+`movie_award` guarda las candidaturas conciliadas. Tanto los listados de V1
+como la ficha de V2 muestran el resultado, el certamen y la fuente disponible.
+El importador concilia en la base intermedia privada. Allí archiva el respaldo,
+las entradas de los proveedores y el informe de conflictos. Al publicar se
+copian solo los campos visibles de premios. La clave interna de conciliación
+permanece en la intermedia. Véase [mantenimiento y publicación](CATALOG_WORK.md).
+
 Se mantienen 21 tablas con los nombres que ya consultan las interfaces. Solo
 contienen los campos leídos por las pantallas y sus claves de relación. La base
 no incluye `enrichment_*`, historial de identificaciones, registros de fusiones,
 títulos alternativos no consultados ni evidencias técnicas.
+
+## Títulos IMDb de uso personal
+
+La ficha de V2 puede mostrar los títulos localizados de IMDb al abrirse desde
+`file://`. Para actualizar esos títulos a partir de una copia local del
+archivo oficial `title.akas.tsv.gz`, ejecuta desde la raíz del repositorio:
+
+```powershell
+python -B -m tools.python.metadata.prepare_local_imdb_titles "C:\ruta\title.akas.tsv.gz"
+```
+
+El módulo cruza los alias con los IMDb ID identificados del catálogo y genera
+`private/imdb-titles.js`. Busca primero las variantes de Guatemala y México
+para español y la de Estados Unidos para inglés. Ante variantes ambiguas, usa
+otra región con un título identificable. Los títulos faltantes se omiten y la
+ficha conserva el encabezado del catálogo cuando faltan ambos. Para la línea del
+título original se usa el de IMDb si está disponible y el del catálogo en su
+defecto. El archivo privado queda fuera de la exportación compartida y puede
+regenerarse después de actualizar el catálogo.
 
 ## Resultado de la copia del 2026-11-30
 
@@ -47,7 +73,7 @@ La fuente conservó el mismo SHA-256 antes y después de copiarla.
 Después de actualizar la única base y cerrar el escritor:
 
 ```powershell
-python -B scripts/prepare_database.py
+python -B -m tools.python.catalog.prepare_database
 ```
 
 El comando prepara el mismo archivo y regenera `shared/catalog-embedded.js`.

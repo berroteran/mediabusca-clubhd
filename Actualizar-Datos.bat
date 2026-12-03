@@ -1,40 +1,36 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist "data\Club HD 2026.sqlite" (
-  echo No existe la base "data\Club HD 2026.sqlite". No se creara un catalogo vacio.
+set "WORK_DB=private\identity-work\identity-work.sqlite"
+if not exist "%WORK_DB%" (
+  echo No existe la base intermedia "%WORK_DB%".
   pause
   exit /b 1
 )
 if "%~1"=="" (
   echo Uso: Actualizar-Datos.bat comando [opciones]
   echo Ejemplo: Actualizar-Datos.bat sync-jellyfin --url URL --parent-id ID --token-file private\Jellyfin-token.txt
-  echo La base es siempre "data\Club HD 2026.sqlite". Java no es utilizado por las interfaces web.
+  echo Los cambios quedan en la base intermedia. Usa publish-interface para regenerar V1 y V2.
   pause
   exit /b 1
 )
+if /i "%~1"=="publish-interface" (
+  python -B -m tools.python.catalog.prepare_database
+  exit /b
+)
 for %%A in (%*) do (
   if "%%~A"=="--db" (
-    echo No indiques --db: este proyecto utiliza una sola base.
+    echo No indiques --db: el actualizador utiliza la base intermedia.
     pause
     exit /b 1
   )
 )
-if not exist catalog-classifier\target\catalog-classifier-1.0.0.jar (
-  call mvn -f catalog-classifier\pom.xml "-Dcatalog.build.directory=%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build" -Dmaven.test.skip=true package
-  if errorlevel 1 (
-    pause
-    exit /b 1
-  )
-  if not exist catalog-classifier\target mkdir catalog-classifier\target
-  copy /y "%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build\catalog-classifier-1.0.0.jar" catalog-classifier\target\catalog-classifier-1.0.0.jar >nul
-  if errorlevel 1 exit /b 1
-)
-java -jar catalog-classifier\target\catalog-classifier-1.0.0.jar %* --db "data\Club HD 2026.sqlite"
+set "BUILD_DIR=%LOCALAPPDATA%\Codex\scratch\club-hd-updater-build"
+call mvn -q -f tools\java\catalog-classifier\pom.xml "-Dcatalog.build.directory=%BUILD_DIR%" -Dmaven.test.skip=true package
+if errorlevel 1 exit /b 1
+java "-Djava.io.tmpdir=%BUILD_DIR%" -jar "%BUILD_DIR%\catalog-classifier-1.0.0.jar" %* --db "%WORK_DB%"
 set "updateResult=%ERRORLEVEL%"
 if not "%updateResult%"=="0" exit /b %updateResult%
-python -B scripts\prepare_database.py
-if errorlevel 1 set "updateResult=1"
 echo Resultado del proceso: %updateResult%
 pause
 exit /b %updateResult%

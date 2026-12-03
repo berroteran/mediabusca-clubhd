@@ -27,7 +27,7 @@ CREATE TABLE "links"("id" INTEGER PRIMARY KEY,"link" TEXT NOT NULL,"extracted_ti
 
 CREATE TABLE "movie"("id" INTEGER PRIMARY KEY,"canonical_title" TEXT NOT NULL,"release_label" TEXT NOT NULL,"release_year" INTEGER NOT NULL,"imdb_id" TEXT,"tmdb_id" INTEGER,"match_status" TEXT,original_title TEXT,tmdb_rating REAL CHECK (tmdb_rating BETWEEN 0 AND 10),tmdb_rating_date TEXT);
 
-CREATE TABLE "movie_award"("movie_id" INTEGER NOT NULL,"awarding_body" TEXT NOT NULL,"award_name" TEXT NOT NULL,"result" TEXT NOT NULL,PRIMARY KEY("movie_id","awarding_body","award_name","result"),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
+CREATE TABLE "movie_award"("movie_id" INTEGER NOT NULL,"awarding_body" TEXT NOT NULL,"award_name" TEXT NOT NULL,"result" TEXT NOT NULL CHECK(result IN ('WIN','NOMINATION')),"award_year" INTEGER,"ceremony" TEXT,"recipients_json" TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(recipients_json) AND json_type(recipients_json)='array'),"source_name" TEXT NOT NULL,"source_url" TEXT,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON DELETE CASCADE);
 
 CREATE TABLE "movie_cast"("movie_id" INTEGER NOT NULL,"tmdb_person_id" INTEGER NOT NULL,"person_name" TEXT NOT NULL,"character_name" TEXT NOT NULL,"cast_order" INTEGER NOT NULL,PRIMARY KEY("movie_id","tmdb_person_id"),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
 

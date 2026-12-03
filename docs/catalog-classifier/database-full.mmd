@@ -1,0 +1,502 @@
+erDiagram
+    actor_profile {
+        INTEGER tmdb_person_id PK
+        TEXT person_name
+        TEXT profile_image_url
+        TEXT updated_at
+    }
+    catalog_field_evidence {
+        INTEGER movie_id PK,FK
+        TEXT field_name PK
+        TEXT value
+        TEXT provider
+        TEXT source_url
+        TEXT source_reference PK
+        TEXT source_path
+        TEXT captured_at
+        TEXT payload_sha256
+        TEXT literal_json
+    }
+    movie_record_identity ||--o{ catalog_field_evidence : 0_movie_id
+    catalog_resolution_evidence {
+        TEXT run_id PK,FK
+        INTEGER movie_id PK,FK
+        TEXT status
+        TEXT decision_sha256
+        TEXT evidence_json
+    }
+    movie_record_identity ||--o{ catalog_resolution_evidence : 0_movie_id
+    catalog_update_run ||--o{ catalog_resolution_evidence : 1_run_id
+    catalog_update_run {
+        TEXT run_id PK
+        TEXT created_at
+        TEXT plan_sha256
+        TEXT authorization_json
+    }
+    category {
+        INTEGER id PK
+        TEXT code UK
+        TEXT display_name UK
+        INTEGER sort_order
+    }
+    collection_member {
+        INTEGER tmdb_collection_id PK
+        INTEGER tmdb_movie_id PK
+        TEXT title
+        INTEGER release_year
+    }
+    collection_snapshot {
+        INTEGER tmdb_collection_id PK
+        INTEGER member_count
+        TEXT poster_url
+        TEXT updated_at
+    }
+    community_collection {
+        INTEGER id PK
+        TEXT display_name
+        TEXT source_kind
+        TEXT source_reference
+        TEXT source_url
+        TEXT description
+        TEXT created_at
+        TEXT updated_at
+    }
+    community_collection_member {
+        INTEGER collection_id PK,FK
+        INTEGER movie_id PK,FK
+        INTEGER position
+        TEXT note
+    }
+    movie ||--o{ community_collection_member : 0_movie_id
+    community_collection ||--o{ community_collection_member : 1_collection_id
+    director_profile {
+        TEXT director_name PK
+        INTEGER tmdb_person_id
+        TEXT profile_image_url
+        TEXT status
+        TEXT updated_at
+    }
+    editorial_collection {
+        TEXT collection_key PK
+        TEXT display_name
+        TEXT source_label
+        TEXT source_url
+        TEXT edition
+        TEXT captured_at
+        TEXT selection_kind
+    }
+    editorial_collection_member {
+        TEXT collection_key PK,FK
+        INTEGER position PK
+        TEXT title
+        INTEGER release_year
+        INTEGER selection_year
+        INTEGER tmdb_id
+        TEXT imdb_id
+        TEXT source_url
+    }
+    editorial_collection ||--o{ editorial_collection_member : 0_collection_key
+    editorial_pending_member {
+        TEXT collection_key PK,FK
+        INTEGER position PK
+        TEXT title
+        INTEGER release_year
+        TEXT source_url
+        TEXT reason
+        TEXT review_kind
+    }
+    editorial_collection ||--o{ editorial_pending_member : 0_collection_key
+    enrichment_award {
+        INTEGER id PK
+        INTEGER movie_id FK
+        TEXT provider
+        TEXT source_key
+        TEXT category_id
+        TEXT category
+        TEXT awarding_body
+        TEXT ceremony
+        TEXT award_date
+        TEXT result
+        TEXT event_key
+        TEXT reconciliation_status
+        INTEGER active
+        TEXT issue
+    }
+    movie ||--o{ enrichment_award : 0_movie_id
+    enrichment_award_recipient {
+        INTEGER award_id PK,FK
+        INTEGER person_id PK,FK
+    }
+    enrichment_person ||--o{ enrichment_award_recipient : 0_person_id
+    enrichment_award ||--o{ enrichment_award_recipient : 1_award_id
+    enrichment_credit {
+        INTEGER id PK
+        INTEGER movie_id FK
+        TEXT provider
+        TEXT source_key
+        INTEGER person_id FK
+        TEXT kind
+        TEXT department
+        TEXT job
+        TEXT character_name
+        INTEGER billing_order
+        INTEGER active
+        TEXT issue
+    }
+    enrichment_person o|--o{ enrichment_credit : 0_person_id
+    movie ||--o{ enrichment_credit : 1_movie_id
+    enrichment_evidence {
+        INTEGER id PK
+        TEXT fact_kind
+        INTEGER fact_id
+        INTEGER snapshot_id FK
+        TEXT source_path
+        TEXT literal_json
+        TEXT transformation
+    }
+    enrichment_snapshot ||--o{ enrichment_evidence : 0_snapshot_id
+    enrichment_issue {
+        INTEGER id PK
+        INTEGER movie_id
+        TEXT provider
+        TEXT issue
+        TEXT detail
+        TEXT created_at
+    }
+    enrichment_person {
+        INTEGER id PK
+        TEXT display_name
+    }
+    enrichment_person_id {
+        TEXT provider PK
+        TEXT external_id PK
+        INTEGER person_id FK
+    }
+    enrichment_person ||--o{ enrichment_person_id : 0_person_id
+    enrichment_schema {
+        INTEGER version PK
+        TEXT applied_at
+    }
+    enrichment_snapshot {
+        INTEGER id PK
+        TEXT provider
+        TEXT entity_id
+        TEXT url
+        TEXT revision
+        TEXT fetched_at
+        TEXT sha256
+        BLOB payload_gzip
+    }
+    enrichment_state {
+        INTEGER movie_id PK,FK
+        TEXT provider PK
+        INTEGER version
+        TEXT status
+        TEXT last_attempt
+        TEXT last_success
+        INTEGER received_credits
+        INTEGER received_awards
+        INTEGER imported_credits
+        INTEGER imported_awards
+        TEXT note
+    }
+    movie ||--o{ enrichment_state : 0_movie_id
+    identity_change {
+        TEXT run_id PK
+        INTEGER movie_id PK,FK
+        TEXT old_match_json
+        TEXT new_match_json
+        TEXT created_at
+    }
+    movie_record_identity ||--o{ identity_change : 0_movie_id
+    identity_decision {
+        TEXT run_id PK
+        INTEGER movie_id PK,FK
+        TEXT status
+        TEXT rule
+        INTEGER tmdb_id
+        TEXT imdb_id
+        INTEGER resolved_release_year
+        TEXT input_sha256
+        TEXT evidence_json
+        TEXT created_at
+    }
+    movie_record_identity ||--o{ identity_decision : 0_movie_id
+    identity_rollback {
+        TEXT run_id PK
+        INTEGER movie_id PK,FK
+        TEXT rolled_back_at
+    }
+    movie_record_identity ||--o{ identity_rollback : 0_movie_id
+    identity_run {
+        TEXT run_id PK
+        TEXT created_at
+        TEXT rule_version
+        TEXT manifest_sha256
+    }
+    imdb_rating_snapshot {
+        INTEGER movie_id PK,FK
+        REAL rating
+        INTEGER vote_count
+        TEXT snapshot_date PK
+    }
+    movie ||--o{ imdb_rating_snapshot : 0_movie_id
+    jellyfin_catalog_match {
+        INTEGER movie_id PK,FK
+        TEXT jellyfin_item_id PK,FK
+        TEXT match_method
+        REAL confidence
+    }
+    jellyfin_movie ||--o{ jellyfin_catalog_match : 0_jellyfin_item_id
+    movie ||--o{ jellyfin_catalog_match : 1_movie_id
+    jellyfin_movie {
+        TEXT jellyfin_item_id PK
+        TEXT parent_id
+        TEXT title
+        INTEGER production_year
+        INTEGER tmdb_id
+        TEXT imdb_id
+        TEXT media_path
+        TEXT last_seen_at
+    }
+    jellyfin_movie_quality {
+        TEXT jellyfin_item_id PK,FK
+        TEXT quality PK
+    }
+    jellyfin_movie ||--o{ jellyfin_movie_quality : 0_jellyfin_item_id
+    link_details {
+        INTEGER link_id PK,FK
+        TEXT source_title
+        TEXT quality
+        TEXT audio_languages
+        TEXT subtitle_languages
+        TEXT version
+        TEXT edition
+        TEXT parser_version
+        TEXT updated_at
+    }
+    links ||--o| link_details : 0_link_id
+    link_movie_match {
+        INTEGER id PK
+        INTEGER link_id FK,UK
+        INTEGER movie_id FK
+        TEXT imdb_id
+        INTEGER tmdb_id
+    }
+    movie o|--o{ link_movie_match : 0_movie_id
+    links ||--o| link_movie_match : 1_link_id
+    link_source_occurrence {
+        INTEGER link_id FK
+        TEXT source_file PK
+        INTEGER anchor_ordinal PK
+        TEXT published_title
+    }
+    links ||--o{ link_source_occurrence : 0_link_id
+    links {
+        INTEGER id PK
+        TEXT link UK
+        TEXT extracted_title
+        INTEGER release_year
+        TEXT variant
+        INTEGER dual_audio
+    }
+    match_override {
+        INTEGER movie_id PK,FK
+        INTEGER tmdb_id
+        TEXT note
+        TEXT applied_at
+    }
+    movie ||--o| match_override : 0_movie_id
+    movie {
+        INTEGER id PK
+        TEXT canonical_title
+        TEXT release_label
+        INTEGER release_year
+        TEXT normalized_key UK
+        TEXT created_at
+        TEXT normalized_title
+        TEXT english_title
+        TEXT international_title
+        TEXT original_title
+        TEXT imdb_id
+        TEXT matched_title
+        TEXT match_status
+        TEXT match_updated_at
+        TEXT title_updated_at
+        INTEGER tmdb_id
+        REAL match_confidence
+        INTEGER checked
+    }
+    movie_award {
+        INTEGER id PK
+        INTEGER movie_id FK
+        TEXT awarding_body
+        TEXT award_name
+        TEXT result
+        TEXT source_kind
+        TEXT source_reference
+        TEXT note
+    }
+    movie ||--o{ movie_award : 0_movie_id
+    movie_cast {
+        INTEGER movie_id PK,FK
+        INTEGER tmdb_person_id PK
+        TEXT person_name
+        TEXT character_name
+        INTEGER cast_order
+        TEXT updated_at
+    }
+    movie ||--o{ movie_cast : 0_movie_id
+    movie_cast_snapshot {
+        INTEGER movie_id PK,FK
+        INTEGER credit_count
+        TEXT updated_at
+    }
+    movie ||--o| movie_cast_snapshot : 0_movie_id
+    movie_category {
+        INTEGER movie_id PK,FK
+        INTEGER category_id PK,FK
+        TEXT origin PK
+        TEXT rule_version
+        TEXT note
+        REAL confidence
+    }
+    category ||--o{ movie_category : 0_category_id
+    movie ||--o{ movie_category : 1_movie_id
+    movie_collection {
+        INTEGER movie_id PK,FK
+        INTEGER tmdb_collection_id
+        TEXT collection_name
+    }
+    movie ||--o| movie_collection : 0_movie_id
+    movie_identity_check {
+        INTEGER id PK
+        INTEGER movie_id FK
+        TEXT run_id
+        TEXT checked_at
+        TEXT result
+        TEXT rule
+        TEXT identity_json
+        TEXT verified_imdb_id
+        INTEGER verified_tmdb_id
+        TEXT evidence_json
+    }
+    movie_record_identity ||--o{ movie_identity_check : 0_movie_id
+    movie_merge_archive {
+        INTEGER id PK
+        TEXT run_id FK
+        TEXT table_name
+        INTEGER origin_record_id FK
+        INTEGER canonical_record_id FK
+        TEXT row_key_json
+        TEXT row_sha256
+        TEXT row_json
+    }
+    movie_record_identity ||--o{ movie_merge_archive : 0_canonical_record_id
+    movie_record_identity o|--o{ movie_merge_archive : 1_origin_record_id
+    movie_merge_run ||--o{ movie_merge_archive : 2_run_id
+    movie_merge_evidence_variant {
+        TEXT run_id PK,FK
+        INTEGER original_evidence_id PK
+        INTEGER evidence_id FK
+        INTEGER snapshot_id FK
+        TEXT source_path
+        TEXT literal_json
+        TEXT transformation
+    }
+    enrichment_snapshot ||--o{ movie_merge_evidence_variant : 0_snapshot_id
+    enrichment_evidence ||--o{ movie_merge_evidence_variant : 1_evidence_id
+    movie_merge_run ||--o{ movie_merge_evidence_variant : 2_run_id
+    movie_merge_fact_redirect {
+        TEXT run_id PK,FK
+        TEXT fact_kind PK
+        INTEGER old_id PK
+        INTEGER new_id
+    }
+    movie_merge_run ||--o{ movie_merge_fact_redirect : 0_run_id
+    movie_merge_run {
+        TEXT run_id PK
+        TEXT created_at
+        TEXT plan_sha256
+        TEXT authorization_json
+    }
+    movie_merge_year_correction {
+        TEXT run_id PK,FK
+        INTEGER record_id PK,FK
+        INTEGER published_year
+        INTEGER verified_year
+        TEXT proof_sha256
+        TEXT proof_json
+    }
+    movie_record_identity ||--o{ movie_merge_year_correction : 0_record_id
+    movie_merge_run ||--o{ movie_merge_year_correction : 1_run_id
+    movie_metadata {
+        INTEGER movie_id PK,FK
+        TEXT country_codes
+        TEXT original_language
+        TEXT genres
+        TEXT production_companies
+        TEXT director_names
+        TEXT keywords
+        TEXT updated_at
+    }
+    movie ||--o| movie_metadata : 0_movie_id
+    movie_presentation {
+        INTEGER movie_id PK,FK
+        TEXT poster_url
+        TEXT overview
+        TEXT overview_language
+        TEXT updated_at
+    }
+    movie ||--o| movie_presentation : 0_movie_id
+    movie_record_identity {
+        INTEGER record_id PK
+        INTEGER movie_id FK
+        TEXT normalized_key UK
+        TEXT inventory_title
+        TEXT release_label
+        INTEGER release_year
+        TEXT original_record_json
+        TEXT original_sha256
+        TEXT merged_at
+        TEXT merge_run_id FK
+    }
+    movie_merge_run o|--o{ movie_record_identity : 0_merge_run_id
+    movie ||--o{ movie_record_identity : 1_movie_id
+    movie_title_snapshot {
+        INTEGER movie_id PK,FK
+        INTEGER variant_count
+        TEXT updated_at
+    }
+    movie ||--o| movie_title_snapshot : 0_movie_id
+    movie_title_variant {
+        INTEGER movie_id PK,FK
+        TEXT title PK
+        TEXT title_kind PK
+        TEXT language_code PK
+        TEXT country_code PK
+        TEXT source_kind
+        TEXT updated_at
+    }
+    movie ||--o{ movie_title_variant : 0_movie_id
+    movie_video {
+        INTEGER movie_id PK,FK
+        TEXT provider PK
+        TEXT video_key PK
+        TEXT video_name
+        TEXT video_type
+        INTEGER official
+        TEXT language_code
+        TEXT country_code
+        TEXT published_at
+        TEXT updated_at
+    }
+    movie ||--o{ movie_video : 0_movie_id
+    tmdb_rating_snapshot {
+        INTEGER movie_id PK,FK
+        REAL rating
+        INTEGER vote_count
+        REAL popularity
+        TEXT snapshot_date PK
+    }
+    movie ||--o{ tmdb_rating_snapshot : 0_movie_id
