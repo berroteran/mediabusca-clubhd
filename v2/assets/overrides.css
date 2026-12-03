@@ -10,12 +10,16 @@
   font-weight: 650;
 }
 
+.detail-external, .detail-club-options .button.primary {
+  padding: .43rem .675rem;
+  font-size: .9em;
+}
 .detail-external {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .55rem;
-  min-height: 2.75rem;
+  gap: .5rem;
+  min-height: 2.5rem;
   max-width: 100%;
   font-weight: 700;
 }
@@ -105,10 +109,10 @@
 .imdb-icon {
   flex: 0 0 auto;
   border-radius: .2rem;
-  padding: .05rem .25rem;
+  padding: .045rem .225rem;
   background: #171717;
   color: #f5c518;
-  font: 900 .85rem/1.4 Arial, sans-serif;
+  font: 900 .765rem/1.4 Arial, sans-serif;
   letter-spacing: -.04em;
 }
 .detail-youtube { background: #c00; border-color: #c00; color: #fff; }
@@ -117,17 +121,17 @@
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 1.5rem;
-  height: 1.05rem;
+  width: 1.35rem;
+  height: .945rem;
   border-radius: .3rem;
   background: #fff;
 }
 .youtube-icon::after {
   content: '';
-  margin-left: .12rem;
-  border-top: .27rem solid transparent;
-  border-bottom: .27rem solid transparent;
-  border-left: .43rem solid #c00;
+  margin-left: .11rem;
+  border-top: .24rem solid transparent;
+  border-bottom: .24rem solid transparent;
+  border-left: .39rem solid #c00;
 }
 .genre-link {
   display: inline-flex;
