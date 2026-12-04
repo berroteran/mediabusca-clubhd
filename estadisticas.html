@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estadísticas del catálogo · MediaBusca Club-HD</title>
+  <link rel="stylesheet" href="assets/statistics/statistics.css">
+  <script src="shared/vendor/sqlite-runtime.js" defer></script>
+  <script src="shared/sqlite-worker.js" defer></script>
+  <script src="shared/catalog-embedded.js" defer></script>
+  <script src="shared/database.js" defer></script>
+  <script src="assets/statistics/catalog-query.js" defer></script>
+  <script src="assets/statistics/statistics.js" defer></script>
+</head>
+<body>
+  <svg class="symbol-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-film" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/>
+    </symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24">
+      <path d="M10 13a4 4 0 0 0 5.7.1l3.4-3.4a4 4 0 1 0-5.7-5.7l-2 2m2.6 5a4 4 0 0 0-5.7-.1L4.9 14.3a4 4 0 0 0 5.7 5.7l2-2"/>
+    </symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24">
+      <path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9L12 3Z"/>
+    </symbol>
+    <symbol id="icon-screen" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M10 8l5 3-5 3V8Z"/>
+    </symbol>
+    <symbol id="icon-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M12 8v5m0 4h.01M10.3 4.5l-8 14A1 1 0 0 0 3.2 20h17.6a1 1 0 0 0 .9-1.5l-8-14a2 2 0 0 0-3.4 0Z"/></symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap masthead-content">
+      <a class="brand" href="index.html"><svg class="icon" aria-hidden="true"><use href="#icon-film"/></svg><span>MediaBusca <strong>Club-HD</strong></span></a>
+      <nav aria-label="Estadísticas"><a href="#publicado">Catálogo</a><a href="#peliculas">Películas únicas</a><a href="#comparativo">Comparativo</a><a href="#historial">Historial</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Estadísticas del catálogo</h1>
+      <p>Inventario publicado y avance de la revisión de identidades.</p>
+    </div>
+    <section id="publicado" aria-labelledby="publicado-titulo" aria-busy="true">
+      <div class="section-heading">
+        <h2 id="publicado-titulo"><svg class="icon source-icon" aria-hidden="true"><use href="#icon-database"/></svg>Catálogo publicado</h2>
+        <span class="source">SQLite de V1 y V2</span>
+      </div>
+      <p id="catalog-status" class="notice" role="status">Abriendo el catálogo publicado…</p>
+      <div id="catalog-summary" hidden>
+        <dl id="summary-cards" class="summary-grid"></dl>
+        <div class="inventory-grid">
+          <div class="panel">
+            <h3>Publicaciones y variantes</h3>
+            <dl id="link-counts" class="metric-list"></dl>
+            <div id="link-balance" class="balance"></div>
+            <p id="works-with-variants" class="note"></p>
+          </div>
+          <div class="panel">
+            <h3>Tipos en el catálogo</h3>
+            <dl id="type-counts" class="metric-list"></dl>
+            <p class="note">Se usan el género documental, la categoría de conciertos y la marca de corto. Un registro puede aparecer en más de un tipo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="peliculas" aria-labelledby="peliculas-titulo">
+      <div class="section-heading">
+        <h2 id="peliculas-titulo"><svg class="icon source-icon" aria-hidden="true"><use href="#icon-film"/></svg>Películas únicas</h2>
+        <span class="source">Catálogo publicado con clasificación de la base de trabajo</span>
+      </div>
+      <p id="movie-status" class="notice" role="status">Abre <code>Estadisticas.bat</code> para cruzar las publicaciones con la clasificación y la evidencia guardadas.</p>
+      <div id="movie-dashboard" hidden>
+        <div class="panel movie-lead">
+          <div>
+            <strong id="movie-total" class="movie-total"></strong>
+            <p id="movie-inventory" class="note"></p>
+          </div>
+          <dl id="movie-shares" class="movie-shares"></dl>
+        </div>
+        <dl id="movie-indicators" class="summary-grid movie-indicators"></dl>
+        <section id="consistency-detail" class="panel consistency-detail" aria-labelledby="consistency-title" hidden>
+          <div class="section-heading">
+            <h3 id="consistency-title" tabindex="-1">Películas con problemas de consistencia</h3>
+            <button id="close-consistency" class="detail-close" type="button">Cerrar detalle</button>
+          </div>
+          <div class="table-scroll consistency-scroll" tabindex="0" role="region" aria-labelledby="consistency-title">
+            <table>
+              <thead><tr><th scope="col">Película</th><th scope="col">Motivo y evidencia</th></tr></thead>
+              <tbody id="consistency-documented"></tbody>
+              <tbody id="consistency-pending"></tbody>
+            </table>
+          </div>
+        </section>
+        <p class="note">Se cuenta una vez cada registro publicado con al menos un enlace clasificado como película. Los porcentajes de cobertura se calculan sobre ese grupo. Para el contraste de pares se usan las respuestas directas de TMDb guardadas.</p>
+      </div>
+    </section>
+
+    <section id="comparativo" aria-labelledby="comparativo-titulo">
+      <div class="section-heading">
+        <h2 id="comparativo-titulo"><svg class="icon source-icon" aria-hidden="true"><use href="#icon-database"/></svg>Comparativo con la base privada</h2>
+        <span class="source">Control local</span>
+      </div>
+      <p id="comparison-status" class="notice" role="status">Abre <code>Estadisticas.bat</code> para actualizar el comparativo privado.</p>
+      <div id="comparison-data" hidden>
+        <div class="panel forum-panel">
+          <h3>Validación de enlaces en Club-HD</h3>
+          <p id="forum-status" class="note">Abre <code>Estadisticas.bat</code> para cargar la evidencia de lectura.</p>
+          <div id="forum-evidence" hidden>
+            <dl id="forum-counts" class="forum-grid"></dl>
+            <div id="forum-balance" class="balance"></div>
+            <p id="forum-no-imdb" class="note"></p>
+          </div>
+          <p id="forum-link-imdb" class="note" hidden></p>
+        </div>
+        <div class="table-scroll space-above" tabindex="0" role="region" aria-label="Inventario comparado">
+          <table>
+            <caption>Inventario con los mismos criterios en ambas bases</caption>
+            <thead><tr><th scope="col">Indicador</th><th scope="col">Publicado</th><th scope="col">Privado</th><th scope="col">Diferencia</th></tr></thead>
+            <tbody id="inventory-comparison"></tbody>
+          </table>
+        </div>
+        <div id="audit-data" hidden>
+          <div class="table-scroll space-above" tabindex="0" role="region" aria-label="Revisión de identidades">
+            <table>
+              <caption>Revisión de identidades con evidencia privada</caption>
+              <thead><tr><th scope="col">Indicador</th><th scope="col">Registros publicados</th><th scope="col">Registros en la base de trabajo</th></tr></thead>
+              <tbody id="audit-comparison"></tbody>
+            </table>
+          </div>
+          <p class="note">El cruce con el catálogo publicado comprueba los IDs vigentes y, cuando la evidencia viene de una publicación, su enlace. La cobertura de TMDb se mide con respuestas directas guardadas y los diagnósticos de publicaciones se cuentan aparte.</p>
+        </div>
+        <div id="classification-data" class="panel space-above" hidden>
+          <h3>Películas detectadas en la revisión privada</h3>
+          <dl id="movie-counts" class="metric-list"></dl>
+          <p class="note">Registros distintos vinculados a publicaciones clasificadas como película. Los packs se excluyen. Los registros publicados incluyen varios tipos de obra.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="historial" aria-labelledby="historial-titulo">
+      <div class="section-heading"><h2 id="historial-titulo">Historial de cortes</h2></div>
+      <p id="history-status" class="notice">El historial empieza al ejecutar <code>Estadisticas.bat</code>.</p>
+      <div id="history-data" hidden>
+        <p class="note">Últimos cortes con cambios en la publicación o en los indicadores. Las fechas se muestran en hora de Guatemala.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Evolución del catálogo">
+          <table>
+            <caption>Evolución del inventario y la revisión</caption>
+            <thead><tr><th scope="col">Corte</th><th scope="col">Enlaces publicados</th><th scope="col">Registros publicados</th><th scope="col">Registros en la base de trabajo</th><th scope="col">IMDb corroborados en publicación</th><th scope="col">TMDb incompatibles publicados</th><th scope="col">Fallos de lectura en Club-HD</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

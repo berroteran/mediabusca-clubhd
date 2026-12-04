@@ -35,6 +35,13 @@ Para consultar no necesitas instalar programas: basta con un navegador actual.
 Las imágenes, los vídeos externos y las publicaciones de Club-HD necesitan
 conexión a Internet.
 
+## Estadísticas
+
+Abre [estadisticas.html](estadisticas.html) para consultar el catálogo que
+cargan V1 y V2. En Windows, `Estadisticas.bat` consulta también la base privada,
+actualiza el comparativo local y abre la misma página. El historial registra
+los cortes con cambios desde el primer uso del lanzador.
+
 ## El catálogo viene incluido
 
 La descarga incluye los datos necesarios para consultar las películas en ambas
