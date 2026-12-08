@@ -181,8 +181,9 @@ window.startCatalogV2 = function() {
     crumbs.forEach((crumb, index) => list.append(element('li', {},
       index === crumbs.length - 1 ? element('span', {'aria-current': 'page', text: crumb.text})
         : element('a', {href: crumb.href, text: crumb.text, 'aria-label': index === 0 ? 'Volver al catálogo' : null}))));
-    viewNavigation.hidden = path === '/catalogo';
-    viewNavigation.replaceChildren(...(path === '/catalogo' ? []
+    const showViewNavigation = path !== '/catalogo' && !path.startsWith('/pelicula/');
+    viewNavigation.hidden = !showViewNavigation;
+    viewNavigation.replaceChildren(...(!showViewNavigation ? []
       : [controls, element('nav', {class: 'breadcrumbs', 'aria-label': 'Ubicación actual'}, list)]));
     document.title = (heading || crumbs.at(-1).text) + ' · MediaBusca ClubHD · V2';
   }
@@ -563,14 +564,17 @@ window.startCatalogV2 = function() {
           element('td', {}, window.renderMovieAwards(detail.awards)))));
     setView(element('article', {class: 'movie-detail'},
       element('aside', {class: 'detail-sidebar', 'aria-label': 'Póster y ficha técnica'},
-        moviePoster(movie), metadata),
+        element('div', {class: 'detail-poster'}, moviePoster(movie),
+          movie.jellyfinAvailable && element('span', {class: 'poster-ownership'},
+            element('span', {class: 'ownership-check', 'aria-hidden': 'true', text: '✓'}),
+            element('span', {text: 'La tengo'}))),
+        metadata),
       element('div', {class: 'detail-body'},
         element('header', {class: 'detail-heading'},
           element('div', {class: 'detail-title'}, element('h1', {text: heading}),
             originalTitle && element('p', {class: 'detail-original-title'}, 'Título original: ',
               element('bdi', {text: originalTitle}))),
           ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings)),
-        movie.jellyfinAvailable && element('span', {class: 'owned', title: 'Disponible en mi Biblioteca', text: '✓ La tengo'}),
         element('p', {class: 'detail-overview', text: detail.overview || 'Sin sinopsis registrada.'}),
         (imdb || tmdb || trailer) && element('div', {class: 'link-list detail-info-links', role: 'group', 'aria-label': 'Información y tráiler'}, imdb, tmdb, trailer),
         element('section', {class: 'detail-club-options', 'aria-labelledby': 'club-options-heading'},

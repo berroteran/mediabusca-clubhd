@@ -12,6 +12,9 @@ La selección se deriva de las consultas actuales de `shared/catalog-data.js`,
 los totales de `shared/launcher.js` y las comprobaciones de esquema del lector.
 No se copiaron motores, disparadores de auditoría ni registros internos.
 
+En las fichas de película de V2, la medalla «La tengo» se superpone a la
+esquina inferior derecha del póster.
+
 ## Datos incluidos
 
 - Películas y enlaces; idioma, géneros, nombres de directores, pósteres y sinopsis.

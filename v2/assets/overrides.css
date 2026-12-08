@@ -32,6 +32,37 @@
 .movie-poster-link:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .detail-body .detail-overview { max-width: none; }
 .detail-sidebar { display: grid; align-self: start; gap: 1rem; min-width: 0; }
+.detail-poster { position: relative; width: 100%; }
+.detail-poster .poster-placeholder { border-radius: .4rem; }
+.poster-ownership {
+  position: absolute;
+  inset-inline-end: .65rem;
+  inset-block-end: .65rem;
+  display: grid;
+  justify-items: center;
+  gap: .22rem;
+  padding: .35rem .55rem;
+  border: 1px solid #73e2ae;
+  border-radius: .7rem;
+  background: #0d3b2b;
+  box-shadow: 0 .15rem .45rem #0008;
+  color: #e3fff0;
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.poster-ownership .ownership-check {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: #9ff3c4;
+  color: #0d3b2b;
+  font-size: 1.2em;
+  line-height: 1;
+}
 .detail-metadata { width: 100%; border: 1px solid var(--line); border-spacing: 0; border-radius: .45rem; background: var(--surface2); font-size: .8rem; overflow-wrap: anywhere; }
 .detail-metadata th, .detail-metadata td { padding: .55rem; vertical-align: top; text-align: left; }
 .detail-metadata th { width: 5.25rem; white-space: nowrap; color: var(--muted); font-weight: 650; }
@@ -378,6 +409,7 @@ main{padding:.65rem 0 2rem}
 }
 
 @media (max-width: 44rem) {
+  .detail-poster { max-width: 15rem; }
   .collection-grid-compact { grid-template-columns: repeat(auto-fill, 7.35rem); }
   .site-header{flex-wrap:wrap;gap:.4rem;padding:.55rem 0}
   .site-header .brand{font-size:1.05rem}
