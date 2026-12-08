@@ -12,6 +12,17 @@ La selección se deriva de las consultas actuales de `shared/catalog-data.js`,
 los totales de `shared/launcher.js` y las comprobaciones de esquema del lector.
 No se copiaron motores, disparadores de auditoría ni registros internos.
 
+En V2, «Lo tengo» indica que la película está identificada en Jellyfin,
+independientemente de su resolución. Tarjetas, fichas, filtros y la lista
+«Lo tengo» comparten ese criterio; las tarjetas lo muestran con una banda
+«✓ YA LA TENGO» a todo el ancho, debajo del póster.
+
+Las marcas de cada enlace siguen exigiendo coincidencia de película y
+resolución. V1 conserva ese criterio por enlace mediante su adaptador.
+Tener una película en SD o 720p no marca como disponible un enlace 1080p o 4K.
+Esta separación se calcula al consultar la exportación existente; no requiere
+modificar SQLite ni regenerar el embebido.
+
 En las fichas de película de V2, la medalla «La tengo» se superpone a la
 esquina inferior derecha del póster.
 

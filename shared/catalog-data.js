@@ -15,7 +15,8 @@
     const [rows, links, categories, assignments, actorRows] = await Promise.all([
       query(`SELECT m.id,m.canonical_title,m.release_label,m.release_year,m.imdb_id,m.tmdb_id,m.match_status,m.original_title,m.tmdb_rating,m.tmdb_rating_date,
         mm.original_language,mm.genres,mm.director_names,mm.writer_names,mm.director_credits,p.poster_url,
-        (SELECT rating FROM imdb_rating_snapshot r WHERE r.movie_id=m.id ORDER BY snapshot_date DESC LIMIT 1) imdb_rating
+        (SELECT rating FROM imdb_rating_snapshot r WHERE r.movie_id=m.id ORDER BY snapshot_date DESC LIMIT 1) imdb_rating,
+        EXISTS(SELECT 1 FROM jellyfin_catalog_match j WHERE j.movie_id=m.id) jellyfin_available
         FROM movie m LEFT JOIN movie_metadata mm ON mm.movie_id=m.id LEFT JOIN movie_presentation p ON p.movie_id=m.id`),
       query(`SELECT l.id,l.movie_id,l.link AS source_url,l.extracted_title,l.release_year,l.variant,l.quality,l.method,l.dual_audio,l.is_pack,l.is_corto,
         EXISTS(SELECT 1 FROM jellyfin_catalog_match j JOIN jellyfin_movie_quality q ON q.jellyfin_item_id=j.jellyfin_item_id
@@ -32,14 +33,13 @@
       originalTitle:row.original_title,tmdbRating:row.tmdb_rating,tmdbRatingDate:row.tmdb_rating_date,
       directors:array(row.director_names),writers:array(row.writer_names),
       directorCredits:array(row.director_credits),
-      genres:array(row.genres).map(name=>genres[name]||name),posterUrl:row.poster_url,jellyfinAvailable:false,isShort:false}]));
+      genres:array(row.genres).map(name=>genres[name]||name),posterUrl:row.poster_url,jellyfinAvailable:Boolean(row.jellyfin_available),isShort:false}]));
     const normalizedLinks = links.map(row => ({id:'l'+row.id,movieId:row.movie_id,url:row.source_url,
       sourceTitle:[row.extracted_title,row.release_year?'('+row.release_year+')':'',row.quality,row.method,row.variant,row.dual_audio?'Dual':''].filter(Boolean).join(' '),quality:compact(row.quality),storedQuality:row.quality,
       variant:row.variant,method:row.method,dualAudio:Boolean(row.dual_audio),isPack:Boolean(row.is_pack),isCorto:Boolean(row.is_corto),jellyfinAvailable:Boolean(row.owned)}));
     for (const link of normalizedLinks) {
       const movie=movies[link.movieId];
       if(!movie) continue;
-      if(link.jellyfinAvailable) movie.jellyfinAvailable=true;
       if(link.isCorto&&!link.isPack) movie.isShort=true;
     }
     const normalizedCategories = categories.filter(c=>c.code!=='OBRAS_CUMBRE_DE_SUS_DIRECTORES'&&c.code!=='ALL').map(c=>({

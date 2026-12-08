@@ -302,7 +302,7 @@ window.startCatalogV2 = function() {
       const matchingLinks=linkFilterActive?sourceLinks(movie).filter(matchesLinkFilters):sourceLinks(movie);
       if (linkFilterActive && !matchingLinks.length) return false;
       if (state.genre && !(movie.genres || []).includes(state.genre)) return false;
-      const available=state.category==='SHORT_FILMS'?matchingLinks.some(link=>link.jellyfinAvailable):movie.jellyfinAvailable;
+      const available=movie.jellyfinAvailable;
       if (state.library === 'Disponible' && !available) return false;
       if (state.library === 'No disponible' && available) return false;
       if (state.rating) { const [minimum, maximum] = state.rating.split('–').map(Number); if (typeof movie.imdbRating !== 'number' || movie.imdbRating < minimum || movie.imdbRating > maximum) return false; }
@@ -388,12 +388,16 @@ window.startCatalogV2 = function() {
     });
     return element('div', {class: 'quality-links', role: 'group', 'aria-label': 'Calidades en Club HD'}, ...badges);
   }
+  function ownershipBanner(movie) {
+    return movie.jellyfinAvailable && element('div', {
+      class: 'ownership-banner', title: 'Película disponible en mi biblioteca de Jellyfin',
+    }, element('span', {class: 'ownership-check', 'aria-hidden': 'true', text: '✓'}),
+      element('span', {text: 'YA LA TENGO'}));
+  }
+
   function movieCard(movie, character, links = sourceLinks(movie)) {
     const genres = (movie.genres || []).slice(0, 3).map(genre => element('span', {class: 'chip', text: genre}));
     const rating = movie.imdbRating != null && element('span', {class: 'chip', text: 'IMDb ' + movie.imdbRating.toFixed(1)});
-    const owned = links.some(link => link.jellyfinAvailable) && element('span', {
-      class: 'owned', title: 'Disponible en mi Biblioteca', text: '✓ La tengo',
-    });
     const collections = collectionsByMovie.get(Number(movie.id)) || [];
     const collectionsUrl = '/colecciones?' + (collections.length === 1 ? 'id=' + encodeURIComponent(collections[0].id) + '&' : '')
       + 'pelicula=' + encodeURIComponent(movie.id);
@@ -402,13 +406,14 @@ window.startCatalogV2 = function() {
         'aria-label': 'Ver ficha de ' + movie.title, onclick: () => navigate('/pelicula/' + movie.id)}),
       collections.length > 0 && element('a', {class: 'button card-collections', href: '#' + collectionsUrl,
         text: 'Colecciones', title: 'Ver colecciones de esta película', 'aria-label': 'Ver colecciones de ' + movie.title}));
-    return element('article', {class: 'movie-card'},
+    return element('article', {class: 'movie-card' + (movie.jellyfinAvailable ? ' is-owned' : '')},
       moviePoster(movie),
+      ownershipBanner(movie),
       element('div', {class: 'card-body'},
         element('h3', {text: movie.title}),
         character && element('p', {class: 'muted', text: character}),
         qualityLinks(links),
-        element('div', {class: 'chips'}, ...genres, rating, owned),
+        element('div', {class: 'chips'}, ...genres, rating),
         actions));
   }
   function catalogInitialFilter() {
