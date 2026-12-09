@@ -36,7 +36,7 @@
   <header class="masthead">
     <div class="wrap masthead-content">
       <a class="brand" href="index.html"><svg class="icon" aria-hidden="true"><use href="#icon-film"/></svg><span>MediaBusca <strong>Club-HD</strong></span></a>
-      <nav aria-label="Estadísticas"><a href="#publicado">Catálogo</a><a href="#peliculas">Películas únicas</a><a href="#comparativo">Comparativo</a><a href="#historial">Historial</a></nav>
+      <nav aria-label="Estadísticas"><a href="#publicado">Catálogo</a><a href="#peliculas">Películas únicas</a><a href="#revisiones">Revisiones</a><a href="#comparativo">Comparativo</a><a href="#historial">Historial</a></nav>
     </div>
   </header>
   <main class="wrap">
@@ -65,6 +65,10 @@
             <p class="note">Se usan el género documental, la categoría de conciertos y la marca de corto. Un registro puede aparecer en más de un tipo.</p>
           </div>
         </div>
+        <div id="published-identities" class="panel space-above" hidden>
+          <h3>Identidad en los enlaces publicados</h3>
+          <dl id="published-identity-counts" class="metric-list"></dl>
+        </div>
       </div>
     </section>
 
@@ -82,7 +86,35 @@
           </div>
           <dl id="movie-shares" class="movie-shares"></dl>
         </div>
-        <dl id="movie-indicators" class="summary-grid movie-indicators"></dl>
+        <dl id="movie-indicators" class="summary-grid space-above"></dl>
+        <div class="inventory-grid">
+          <div class="panel">
+            <h3>Cobertura en enlaces de películas</h3>
+            <dl id="movie-link-metrics" class="metric-list"></dl>
+          </div>
+          <div class="panel">
+            <h3>Identidad del enlace y de la ficha</h3>
+            <dl id="movie-identity-checks" class="metric-list"></dl>
+            <details id="link-conflict-detail" class="space-above" hidden>
+              <summary>Ver enlaces y sus IDs de IMDb</summary>
+              <div class="table-scroll space-above" tabindex="0" role="region" aria-label="Detalle de diferencias de IMDb">
+                <table>
+                  <thead><tr><th scope="col">Enlace</th><th scope="col">IMDb del enlace</th><th scope="col">IMDb de la ficha</th><th scope="col">IMDb de TMDb</th></tr></thead>
+                  <tbody id="link-conflict-rows"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </div>
+        <p class="note">Cada película se cuenta una vez por título saneado y año. La cobertura de un grupo indica que al menos uno de sus enlaces tiene el dato.</p>
+        <details id="classified-types" class="panel space-above" hidden>
+          <summary>Clasificación de enlaces en la revisión privada</summary>
+          <dl id="classified-type-counts" class="metric-list"></dl>
+        </details>
+      </div>
+      <div id="movie-records" class="space-above" hidden>
+        <h3>Indicadores por ficha del catálogo</h3>
+        <dl id="movie-record-indicators" class="summary-grid movie-indicators"></dl>
         <section id="consistency-detail" class="panel consistency-detail" aria-labelledby="consistency-title" hidden>
           <div class="section-heading">
             <h3 id="consistency-title" tabindex="-1">Películas con problemas de consistencia</h3>
@@ -96,8 +128,17 @@
             </table>
           </div>
         </section>
-        <p class="note">Se cuenta una vez cada registro publicado con al menos un enlace clasificado como película. Los porcentajes de cobertura se calculan sobre ese grupo. Para el contraste de pares se usan las respuestas directas de TMDb guardadas.</p>
+        <p class="note">Estos indicadores cuentan cada ficha publicada con al menos un enlace clasificado como película. El contraste de pares usa las respuestas de TMDb guardadas.</p>
       </div>
+    </section>
+
+    <section id="revisiones" aria-labelledby="revisiones-titulo">
+      <div class="section-heading">
+        <h2 id="revisiones-titulo"><svg class="icon source-icon" aria-hidden="true"><use href="#icon-check"/></svg>Revisiones de IMDb y TMDb</h2>
+        <span class="source">Resultados por lote</span>
+      </div>
+      <p id="reviews-status" class="notice" role="status">Abre <code>Estadisticas.bat</code> para cargar los resultados de las revisiones.</p>
+      <div id="review-summary" class="inventory-grid" hidden></div>
     </section>
 
     <section id="comparativo" aria-labelledby="comparativo-titulo">
@@ -150,7 +191,16 @@
         <div class="table-scroll" tabindex="0" role="region" aria-label="Evolución del catálogo">
           <table>
             <caption>Evolución del inventario y la revisión</caption>
-            <thead><tr><th scope="col">Corte</th><th scope="col">Enlaces publicados</th><th scope="col">Registros publicados</th><th scope="col">Registros en la base de trabajo</th><th scope="col">IMDb corroborados en publicación</th><th scope="col">TMDb incompatibles publicados</th><th scope="col">Fallos de lectura en Club-HD</th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col">Corte</th><th scope="col">Enlaces publicados</th><th scope="col">Fichas publicadas</th>
+                <th scope="col">Fichas en la base de trabajo</th><th scope="col">Películas por título y año</th>
+                <th scope="col">Enlaces de película con IMDb corroborado</th><th scope="col">Enlaces de película con Check 1</th>
+                <th scope="col">Fichas con IMDb corroborado por el foro</th><th scope="col">TMDb incompatibles publicados</th>
+                <th scope="col">Fallos de lectura en Club-HD</th><th scope="col">IMDb guardados en el lote exacto</th>
+                <th scope="col">Estrenos documentados en ±1 año</th>
+              </tr>
+            </thead>
             <tbody id="history-rows"></tbody>
           </table>
         </div>

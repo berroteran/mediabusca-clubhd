@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime, timezone
 
@@ -13,6 +13,7 @@ from tools.python.catalog.export_embedded_catalog import read_embedded
 from tools.python.common.paths import ROOT
 from tools.python.common.protection import require_work_target
 from tools.python.common.single_database import WORK_DATABASE
+from tools.python.common.titles import normalize_title
 
 
 PRIVATE = ROOT / 'private'
@@ -21,6 +22,16 @@ COMPARISON = PRIVATE / 'estadisticas.js'
 QUERY = ROOT / 'assets/statistics/catalog-query.js'
 IMDB = re.compile(r'tt[0-9]+\Z')
 MOVIE_REQUEST = re.compile(r'/movie/([0-9]+)(?:\?.*)?\Z')
+ONE_YEAR_REPORT = re.compile(r'imdb-diferencia-un-ano-([0-9]{8})\.md\Z')
+ONE_YEAR_SECTIONS = {
+    'Fecha de estreno documentada': 'documented',
+    'Identidad respaldada y año pendiente': 'yearPending',
+    'Conflictos o evidencia insuficiente': 'review',
+}
+LINK_IDENTITY_COLUMNS = (
+    'imdb_id', 'check_1', 'tmdb_id', 'tmdb_imdb_id', 'forum_declared_imdb_id',
+    'forum_imdb_id', 'forum_imdb_source_link_id',
+)
 
 
 def identity_rows(db):
@@ -270,6 +281,212 @@ def movie_statistics(published, work, published_movies, published_urls, posts, c
     return totals, details
 
 
+def movie_identity_statistics(published, work, work_columns):
+    if not {'link', 'content_type', 'extracted_title', 'release_year'} <= work_columns:
+        return None
+    classification = {
+        url: (title, year, kind)
+        for url, title, year, kind in work.execute(
+            'SELECT link, extracted_title, release_year, content_type FROM links'
+        )
+    }
+    public_columns = {row[1] for row in published.execute('PRAGMA table_info(links)')}
+    fields = ', '.join(
+        f'l.{field}' if field in public_columns else 'NULL' for field in LINK_IDENTITY_COLUMNS
+    )
+    rows = published.execute(f"""
+        SELECT l.link, l.extracted_title, l.release_year, l.is_pack, {fields}, m.imdb_id
+        FROM links l LEFT JOIN movie m ON m.id = l.movie_id ORDER BY l.id
+    """)
+    counts = Counter()
+    kinds = Counter()
+    groups = defaultdict(set)
+    conflicts = []
+    for url, title, year, pack, imdb, check_1, tmdb, tmdb_imdb, declared, forum_id, variant, movie_imdb in rows:
+        if isinstance(tmdb, int) and tmdb > 0:
+            counts['catalogTmdbLinks'] += 1
+        if url not in classification:
+            counts['unclassifiedLinks'] += 1
+            continue
+        saved_title, saved_year, kind = classification[url]
+        if (saved_title, saved_year) != (title, year):
+            counts['titleYearMismatches'] += 1
+            continue
+        if pack:
+            kinds['PACK'] += 1
+            continue
+        kinds[kind or 'PENDING'] += 1
+        if kind != 'MOVIE':
+            continue
+        counts['publications'] += 1
+        counted = set()
+        if imdb and IMDB.fullmatch(imdb):
+            counts['imdbLinks'] += 1
+            counted.add('imdb')
+            movie_imdb = (movie_imdb or '').strip()
+            tmdb_imdb = (tmdb_imdb or '').strip()
+            different = bool(movie_imdb and movie_imdb != imdb)
+            missing = not movie_imdb
+            tmdb_different = bool(IMDB.fullmatch(tmdb_imdb) and tmdb_imdb != imdb)
+            counts['imdbDifferent'] += different
+            counts['imdbMissingInMovie'] += missing
+            counts['imdbTmdbDifferent'] += tmdb_different
+            if different or missing or tmdb_different:
+                conflicts.append(dict(link=url, title=title, year=year, linkImdb=imdb,
+                                      movieImdb=movie_imdb or None, tmdbImdb=tmdb_imdb or None))
+        if check_1 == 1:
+            counts['check1Links'] += 1
+            counted.add('check1')
+        if isinstance(tmdb, int) and tmdb > 0:
+            counts['tmdbLinks'] += 1
+            counted.add('tmdb')
+        counts['forumDeclaredLinks'] += bool(declared and IMDB.fullmatch(declared))
+        counts['forumImdbLinks'] += bool(forum_id and IMDB.fullmatch(forum_id))
+        counts['forumVariantLinks'] += variant is not None
+        key = normalize_title(title)
+        if key and isinstance(year, int) and year > 0:
+            groups[key, year].update(counted)
+        else:
+            counts['ungrouped'] += 1
+
+    required = ('publications', 'ungrouped', 'titleYearMismatches', 'unclassifiedLinks')
+    optional = {
+        'imdb_id': ('imdbLinks', 'imdbDifferent', 'imdbMissingInMovie'),
+        'check_1': ('check1Links',),
+        'tmdb_id': ('tmdbLinks', 'catalogTmdbLinks'),
+        'tmdb_imdb_id': ('imdbTmdbDifferent',),
+        'forum_declared_imdb_id': ('forumDeclaredLinks',),
+        'forum_imdb_id': ('forumImdbLinks',),
+        'forum_imdb_source_link_id': ('forumVariantLinks',),
+    }
+    totals = {key: counts[key] for key in required}
+    for field, names in optional.items():
+        for name in names:
+            totals[name] = counts[name] if field in public_columns else None
+    if 'imdb_id' not in public_columns:
+        totals['imdbTmdbDifferent'] = None
+    for name, field in (('imdb', 'imdb_id'), ('check1', 'check_1'), ('tmdb', 'tmdb_id')):
+        totals[name + 'Groups'] = sum(name in values for values in groups.values()) if field in public_columns else None
+    totals.update(groups=len(groups), variants=counts['publications'] - counts['ungrouped'] - len(groups),
+                  imdbPendingGroups=(len(groups) - totals['imdbGroups'] if totals['imdbGroups'] is not None else None),
+                  conflicts=conflicts, typeCounts=dict(kinds))
+    return totals
+
+
+def artifact_review(work, pattern):
+    row = work.execute("""
+        SELECT name FROM work_artifact_ref WHERE role='link-identity' AND name GLOB ?
+        ORDER BY id DESC LIMIT 1
+    """, (pattern,)).fetchone()
+    if row is None:
+        return None
+    name = row[0]
+    date = datetime.strptime(name[:8], '%Y%m%d').date().isoformat()
+    return date, json.loads(latest_artifact(work, 'link-identity', name))
+
+
+def one_year_review():
+    reports = sorted((PRIVATE / 'identity-work').glob('imdb-diferencia-un-ano-*.md'), reverse=True)
+    for path in reports:
+        match = ONE_YEAR_REPORT.fullmatch(path.name)
+        if match is None:
+            continue
+        section = None
+        counts = Counter()
+        headers = {}
+        seen = set()
+        for line in path.read_text(encoding='utf-8').splitlines():
+            if line.startswith('## '):
+                heading = re.fullmatch(r'## (.+) \(([0-9]+)\)', line)
+                section = ONE_YEAR_SECTIONS.get(heading[1]) if heading else None
+                if section:
+                    headers[section] = int(heading[2])
+            elif section and (link := re.match(r'\| \[([0-9]+) · ', line)):
+                if link[1] in seen:
+                    return None
+                seen.add(link[1])
+                counts[section] += 1
+        names = set(ONE_YEAR_SECTIONS.values())
+        if set(headers) != names or any(counts[name] != headers[name] for name in names):
+            return None
+        return dict(date=datetime.strptime(match[1], '%Y%m%d').date().isoformat(),
+                    total=len(seen), report=path.relative_to(ROOT).as_posix(), **headers)
+    return None
+
+
+def review_statistics(work, tables):
+    result = dict(exact=None, oneYear=one_year_review(), documentedReleases=None,
+                  priorConfirmations=None, alternateTitles=None, remainingYearDifferences=None, tmdb=None)
+    if not {'work_artifact_ref', 'work_artifact'} <= tables:
+        return result
+    if exact := artifact_review(work, '????????-segundo-cotejo-exacto.json'):
+        date, evidence = exact
+        rows = evidence['records']
+        grouped = {(normalize_title(row['title']), row['year']) for row in rows}
+        confirmed = [row for row in rows if row['confirmed']]
+        confirmed_groups = {(normalize_title(row['title']), row['year']) for row in confirmed}
+        result['exact'] = dict(date=date, links=len(rows), groups=len(grouped), confirmed=len(confirmed),
+                               confirmedGroups=len(confirmed_groups), pending=len(rows) - len(confirmed),
+                               wrongCandidates=sum('CANDIDATO_DE_OTRA_OBRA' in row['pending_reasons'] for row in rows))
+    if documented := artifact_review(work, '????????-aplicacion-estrenos.json'):
+        date, evidence = documented
+        rows = evidence['records']
+        applied = [row for row in rows if row['confirmed']]
+        result['documentedReleases'] = dict(
+            date=date, links=len(rows), applied=len(applied), pending=len(rows) - len(applied),
+            groups=len({(normalize_title(row['title']), row['forum_year']) for row in applied}),
+            moviesFixed=len(evidence['repairedMovies']),
+        )
+    if confirmed := artifact_review(work, '????????-aplicacion-imdb-calidad.json'):
+        date, evidence = confirmed
+        rows = evidence['records']
+        groups = defaultdict(set)
+        for row in rows:
+            groups[row['basis']].add((normalize_title(row['title']), row['forum_year']))
+        result['priorConfirmations'] = dict(
+            date=date, links=len(rows), groups=len(set().union(*groups.values())),
+            previouslyVerified=len(groups['previously-verified']), oneYear=len(groups['one-year']),
+        )
+    if alternates := artifact_review(work, '????????-aplicacion-titulos-alternativos.json'):
+        date, evidence = alternates
+        rows = evidence['records']
+        groups = {(normalize_title(row['title']), row['forum_year']) for row in rows}
+        applied = [row for row in rows if row['confirmed']]
+        confirmed_groups = {(normalize_title(row['title']), row['forum_year']) for row in applied}
+        result['alternateTitles'] = dict(
+            date=date, links=len(rows), applied=len(applied), pendingLinks=len(rows) - len(applied),
+            groups=len(groups), appliedGroups=len(confirmed_groups), pendingGroups=len(groups - confirmed_groups),
+        )
+    if annual := artifact_review(work, '????????-aplicacion-diferencia-anual.json'):
+        date, evidence = annual
+        rows = evidence['records']
+        groups = {(normalize_title(row['title']), row['forum_year']) for row in rows}
+        matching_titles = {(normalize_title(row['title']), row['forum_year']) for row in rows if row['titleMatches']}
+        eligible = {(normalize_title(row['title']), row['forum_year']) for row in rows if row['withinOneYear']}
+        applied = [row for row in rows if row['confirmed']]
+        confirmed_groups = {(normalize_title(row['title']), row['forum_year']) for row in applied}
+        result['remainingYearDifferences'] = dict(
+            date=date, groups=len(groups), links=len(rows), titleMatches=len(matching_titles), withinOneYear=len(eligible),
+            exceedsOneYear=len(matching_titles - eligible), applied=len(applied), appliedGroups=len(confirmed_groups),
+            pendingWithinOneYear=len(eligible - confirmed_groups),
+        )
+    if tmdb := artifact_review(work, '????????-tmdb-audit.json'):
+        date, rows = tmdb
+        movies = [row for row in rows if row['type'] == 'MOVIE']
+        outcomes = Counter(row['result'] for row in movies)
+        primary, alias = outcomes['EXACT_PRIMARY'], outcomes['EXACT_ALIAS']
+        other = sum(outcomes[name] for name in ('YEAR_DIFFERS', 'TITLE_DIFFERS', 'TITLE_AND_YEAR_DIFFER',
+                                                 'SOURCE_MEDIA_REVIEW'))
+        result['tmdb'] = dict(date=date, totalLinks=len(rows), movieLinks=len(movies),
+                              distinctTmdb=len({id_ for row in rows if (id_ := row.get('tmdb_response_id'))}),
+                              withTmdb=sum(bool(row.get('tmdb_id')) for row in rows),
+                              exact=primary + alias, primary=primary, alias=alias,
+                              verifiedImdb=outcomes['IDENTITY_BY_IMDB'], alternateDate=outcomes['ALTERNATE_RELEASE_DATE'],
+                              wrongTmdb=outcomes['CONFIRMED_WRONG_TMDB'], imdbConflict=outcomes['IMDB_CONFLICT'],
+                              otherDifferences=other, missingTmdb=outcomes['NO_TMDB_ID'])
+    return result
+
+
 def compare(query, published, work):
     tables = {name for name, in work.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
     columns = {row[1] for row in work.execute('PRAGMA table_info(links)')}
@@ -310,6 +527,8 @@ def compare(query, published, work):
         publishedMovies=films,
         movieConsistencyDetails=details,
         classification=classification,
+        movieIdentity=movie_identity_statistics(published, work, columns),
+        reviews=review_statistics(work, tables),
     )
 
 

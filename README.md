@@ -39,8 +39,11 @@ conexión a Internet.
 
 Abre [estadisticas.html](estadisticas.html) para consultar el catálogo que
 cargan V1 y V2. En Windows, `Estadisticas.bat` consulta también la base privada,
-actualiza el comparativo local y abre la misma página. El historial registra
-los cortes con cambios desde el primer uso del lanzador.
+actualiza el comparativo local y abre la misma página. El comparativo agrupa
+los enlaces de película por título saneado y año, y muestra la cobertura de
+IMDb y TMDb y los resultados de los cotejos guardados. El historial conserva
+los cortes con cambios y muestra los recuentos históricos de fichas con su
+criterio original.
 
 ## El catálogo viene incluido
 
