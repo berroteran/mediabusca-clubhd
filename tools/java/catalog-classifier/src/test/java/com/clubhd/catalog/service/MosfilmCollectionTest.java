@@ -28,7 +28,7 @@ class MosfilmCollectionTest {
             repository.saveExternalMatch(movie, 10, "tt10", "Known", 1.0, "MATCHED");
             repository.replaceJellyfinLibrary("library", List.of(new SqliteCatalogRepository.JellyfinMovieInput(
                     "movie", "Known", 2000, 10, "tt10", "/movie.mkv", List.of("1080p"))));
-            repository.matchJellyfinByTmdb("library");
+            repository.matchJellyfinByImdb("library");
             Path baseline = directory.resolve("baseline.html");
             new HtmlExporter().export(baseline, repository);
             JsonNode original = categories(Files.readString(baseline));

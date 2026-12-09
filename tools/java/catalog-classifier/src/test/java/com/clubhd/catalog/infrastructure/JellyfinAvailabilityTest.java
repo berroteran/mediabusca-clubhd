@@ -61,7 +61,7 @@ class JellyfinAvailabilityTest {
     private static void sync(SqliteCatalogRepository repository, List<String> qualities) throws Exception {
         repository.replaceJellyfinLibrary("library", List.of(new SqliteCatalogRepository.JellyfinMovieInput(
                 "item", "Example", 2000, 100, "tt123", "/movies/example.mkv", qualities)));
-        repository.matchJellyfinByTmdb("library");
+        repository.matchJellyfinByImdb("library");
     }
 
     private static void assertOnly(List<CatalogMovie> movies, String... expected) {

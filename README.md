@@ -13,8 +13,9 @@ que te interesan desde una sola página.
 - Descubrir películas a través de sus actores, sagas y colecciones.
 - Abrir los enlaces a las publicaciones de cada película en Club-HD.
 
-La sección **Lo tengo** muestra las películas y resoluciones marcadas como
-disponibles en el catálogo compartido. Las marcas son las mismas en V1 y V2.
+En **V2**, la sección **Lo tengo** y las marcas de película indican una
+coincidencia con Jellyfin, independientemente de la resolución. En **V1** y
+en las marcas individuales de cada enlace se exige la resolución exacta.
 
 ## Dos versiones, el mismo catálogo
 

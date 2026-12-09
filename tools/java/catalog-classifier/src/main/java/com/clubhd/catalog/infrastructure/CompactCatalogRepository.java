@@ -310,12 +310,19 @@ public final class CompactCatalogRepository extends SqliteCatalogRepository {
         if (!Objects.equals(parent, libraryParent)) throw new SQLException("Primero carga la biblioteca completa recibida de Jellyfin.");
         int matched = 0;
         String predicate = switch (method) { case "TMDB" -> "tmdb_id=?"; case "IMDB" -> "imdb_id=?"; default -> "canonical_title=? COLLATE NOCASE AND release_year=?"; };
+        String identityStatus = switch (method) {
+            case "IMDB" -> "match_status IN ('MATCHED','IDENTIFIED_IMDB_ONLY') AND ";
+            case "TMDB" -> "match_status='MATCHED' AND ";
+            default -> "";
+        };
         for (var item : library) {
             if (matchedLibraryItems.contains(item.itemId())) continue;
+            // TMDb is a secondary key only when Jellyfin has no IMDb identifier.
+            if (method.equals("TMDB") && item.imdbId() != null && !item.imdbId().isBlank()) continue;
             Object key = method.equals("TMDB") ? item.tmdbId() : method.equals("IMDB") ? item.imdbId() : item.title();
             if (key == null || key.toString().isBlank() || method.equals("TITLE_YEAR") && item.productionYear() == null) continue;
             List<Long> candidates = new ArrayList<>();
-            try (PreparedStatement s = connection.prepareStatement("SELECT id FROM movie WHERE " + (method.equals("TITLE_YEAR") ? "" : "match_status='MATCHED' AND ") + predicate)) {
+            try (PreparedStatement s = connection.prepareStatement("SELECT id FROM movie WHERE " + identityStatus + predicate)) {
                 s.setObject(1, key); if (method.equals("TITLE_YEAR")) s.setObject(2, item.productionYear());
                 try (ResultSet r = s.executeQuery()) { while (r.next()) candidates.add(r.getLong(1)); }
             }

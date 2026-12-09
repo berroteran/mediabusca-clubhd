@@ -1775,6 +1775,7 @@ public class SqliteCatalogRepository implements AutoCloseable {
                 + "SELECT em.movie_id,jm.jellyfin_item_id,?,1.0 "
                 + "FROM jellyfin_movie jm JOIN external_match em ON em.status='MATCHED' AND jm." + providerColumn + "=em." + providerColumn + " "
                 + "WHERE jm.parent_id=? AND jm." + providerColumn + " IS NOT NULL "
+                + (method.equals("TMDB") ? "AND (jm.imdb_id IS NULL OR trim(jm.imdb_id)='') " : "")
                 + "AND NOT EXISTS (SELECT 1 FROM jellyfin_catalog_match current WHERE current.jellyfin_item_id=jm.jellyfin_item_id)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, method); statement.setString(2, parentId); return statement.executeUpdate();

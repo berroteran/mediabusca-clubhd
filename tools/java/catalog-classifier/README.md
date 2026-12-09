@@ -118,9 +118,34 @@ java -jar $jar classify --db ../data/catalog.sqlite
 
 ## Comparación con Jellyfin
 
-La sincronización es de solo lectura: guarda una instantánea de la colección Jellyfin y no modifica archivos, metadatos ni bibliotecas del servidor. Identifica primero por TMDb, después por IMDb y usa título+año únicamente si producen una coincidencia única del inventario. El HTML exportado incorpora el selector `Jellyfin` y una etiqueta discreta en los enlaces disponibles.
+La sincronización es de solo lectura del servidor: actualiza la instantánea
+local de Jellyfin sin modificar archivos, metadatos ni bibliotecas remotas.
+IMDb es la llave principal para cruzar las películas ya existentes e
+identificadas en el catálogo, incluidas las que solo tienen identidad IMDb.
+Cuando Jellyfin no informa IMDb, se usa TMDb como segunda llave. Si informa
+un IMDb distinto, TMDb no lo sustituye para forzar una coincidencia. No se
+cruza solo por título/año ni se crean fichas.
 
-`La tengo` exige que la película y la resolución de ese enlace coincidan con Jellyfin. La sincronización consulta las dimensiones y el entrelazado de las pistas de vídeo de todas las fuentes disponibles y guarda sus resoluciones en `jellyfin_movie_quality`. Se usan las bandas de resolución de Jellyfin (incluidos vídeos recortados, por ejemplo 1920×800 como 1080p), se conserva la distinción 1080i/1080p y las resoluciones SD se agrupan como en el catálogo. No se deduce la resolución del nombre del archivo. Sin dimensiones de vídeo o sin resolución declarada en el enlace, no se muestra la marca. Una instantánea anterior requiere volver a ejecutar `sync-jellyfin` para obtener las resoluciones; exportarla por sí sola no las inventa.
+En **V2**, `Lo tengo` indica que la película está identificada en Jellyfin,
+independientemente de la resolución de sus archivos o de los enlaces del
+catálogo. Las tarjetas muestran la banda `✓ YA LA TENGO` y la ficha muestra
+la medalla sobre el póster. Los filtros y la lista usan el mismo criterio.
+
+En **V1** y en las marcas individuales de los enlaces de ambas versiones,
+la película y la resolución exacta del enlace deben coincidir con Jellyfin.
+La sincronización consulta las dimensiones y el entrelazado de las pistas
+de vídeo de todas las fuentes disponibles y guarda sus resoluciones en
+`jellyfin_movie_quality`. Se usan las bandas de resolución de Jellyfin
+(incluidos vídeos recortados, por ejemplo 1920×800 como 1080p), se conserva
+la distinción 1080i/1080p y las resoluciones SD se agrupan como en el catálogo.
+No se deduce la resolución del nombre del archivo. Sin dimensiones de vídeo
+o sin resolución declarada en el enlace, ese enlace no recibe la marca.
+Una instantánea anterior requiere volver a ejecutar `sync-jellyfin` para
+obtener las resoluciones; exportarla por sí sola no las inventa.
+
+Después de sincronizar la intermedia, el publicador regenera la proyección
+y el embebido compartido por V1 y V2. Las bases de trabajo y las credenciales
+permanecen locales; solo se distribuye la exportación autorizada.
 
 ```powershell
 java -jar $jar sync-jellyfin --db ../data/catalog.sqlite --url http://peliculas.home.arpa --parent-id <id-de-coleccion> --token-file ..\Jellyfin-token.txt
