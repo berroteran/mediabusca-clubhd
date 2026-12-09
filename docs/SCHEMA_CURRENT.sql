@@ -1,4 +1,5 @@
--- Existing schema: data/Club HD 2026.sqlite. Documentation only; no data.
+-- Existing schema: data/Club-HD 2026.sqlite. Documentation only; no data.
+-- El publicador agrega la vista definida en COLUMN_DESCRIPTIONS.sql.
 CREATE TABLE "actor_profile"("tmdb_person_id" INTEGER PRIMARY KEY,"profile_image_url" TEXT);
 
 CREATE TABLE "category"("id" INTEGER PRIMARY KEY,"code" TEXT NOT NULL,"display_name" TEXT NOT NULL,"sort_order" INTEGER NOT NULL,UNIQUE(code));
@@ -23,7 +24,31 @@ CREATE TABLE "jellyfin_movie"("jellyfin_item_id" TEXT PRIMARY KEY);
 
 CREATE TABLE "jellyfin_movie_quality"("jellyfin_item_id" TEXT NOT NULL,"quality" TEXT NOT NULL,PRIMARY KEY("jellyfin_item_id","quality"),FOREIGN KEY("jellyfin_item_id") REFERENCES "jellyfin_movie"("jellyfin_item_id") ON UPDATE NO ACTION ON DELETE CASCADE);
 
-CREATE TABLE "links"("id" INTEGER PRIMARY KEY,"link" TEXT NOT NULL,"extracted_title" TEXT,"release_year" INTEGER,"variant" TEXT,"quality" TEXT,"method" TEXT,"dual_audio" INTEGER,"movie_id" INTEGER,is_pack INTEGER NOT NULL DEFAULT 0 CHECK (is_pack IN (0,1)),is_corto INTEGER NOT NULL DEFAULT 0 CHECK (is_corto IN (0,1)),UNIQUE(link),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
+-- Cada fila de links representa una publicación del foro.
+-- check_1 vale 1 cuando el título saneado o una variante explícita y el año
+-- exacto del enlace coinciden con su ficha de IMDb. 0 indica falta de confirmación.
+CREATE TABLE "links" (
+    id INTEGER PRIMARY KEY,
+    link TEXT NOT NULL UNIQUE,
+    extracted_title TEXT,
+    release_year INTEGER,
+    variant TEXT,
+    quality TEXT,
+    method TEXT,
+    dual_audio INTEGER,
+    movie_id INTEGER REFERENCES movie(id),
+    is_pack INTEGER NOT NULL DEFAULT 0 CHECK (is_pack IN (0,1)),
+    is_corto INTEGER NOT NULL DEFAULT 0 CHECK (is_corto IN (0,1)),
+    check_1 INTEGER NOT NULL DEFAULT 0 CHECK (check_1 IN (0,1)),
+    forum_declared_imdb_id TEXT,
+    forum_imdb_id TEXT,
+    forum_imdb_source_link_id INTEGER REFERENCES links(id) CHECK (forum_imdb_source_link_id IS NOT id),
+    imdb_id TEXT,
+    tmdb_id INTEGER,
+    tmdb_imdb_id TEXT,
+    tmdb_original_title TEXT,
+    tmdb_international_title TEXT
+);
 
 CREATE TABLE "movie"("id" INTEGER PRIMARY KEY,"canonical_title" TEXT NOT NULL,"release_label" TEXT NOT NULL,"release_year" INTEGER NOT NULL,"imdb_id" TEXT,"tmdb_id" INTEGER,"match_status" TEXT,original_title TEXT,tmdb_rating REAL CHECK (tmdb_rating BETWEEN 0 AND 10),tmdb_rating_date TEXT);
 

@@ -1,4 +1,4 @@
-"""Regression tests for the initial maintenance catalog and first publication."""
+"""Regression tests for catalog initialization and publication."""
 import sqlite3
 import tempfile
 from contextlib import ExitStack, closing
@@ -15,7 +15,7 @@ class BootstrapCatalogTest(unittest.TestCase):
     def setUp(self):
         context = self.enterContext(ExitStack())
         home = Path(context.enter_context(tempfile.TemporaryDirectory()))
-        self.database = home / 'data' / 'Club HD 2026.sqlite'
+        self.database = home / 'data' / 'Club-HD 2026.sqlite'
         self.asset = home / 'shared' / 'catalog-embedded.js'
         self.intermediate = home / 'private' / 'identity-work.sqlite'
         self.asset.parent.mkdir()
@@ -49,14 +49,33 @@ class BootstrapCatalogTest(unittest.TestCase):
         with closing(sqlite3.connect(self.database)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM movie_award').fetchone()[0], 2)
             self.assertIsNone(db.execute("SELECT name FROM sqlite_schema WHERE name='work_item'").fetchone())
+            description = db.execute("SELECT description FROM column_descriptions "
+                                     "WHERE table_name='links' AND column_name='check_1'").fetchone()[0]
+            self.assertIn('año exacto', description)
 
-    def test_first_publication_restores_blob_and_removes_new_projection_on_failure(self):
-        work.bootstrap(self.intermediate, seed=self.seed)
+    def test_rename_published_preserves_sqlite_bytes_and_updates_metadata(self):
+        legacy = self.database.with_name('Club HD 2026.sqlite')
+        legacy.parent.mkdir()
+        legacy.write_bytes(self.seed.read_bytes())
+        before = legacy.read_bytes()
+
+        metadata = work.publish(self.intermediate, rename_only=True)
+
+        self.assertEqual(metadata['name'], 'Catalogo Club-HD')
+        self.assertEqual(metadata['fileName'], 'Club-HD 2026.sqlite')
+        self.assertEqual(self.database.read_bytes(), before)
+        self.assertEqual(read_embedded(self.asset), before)
+        self.assertEqual(legacy.read_bytes(), before)
+        self.assertFalse(self.intermediate.exists())
+
+    def publish_with_asset_failure(self):
         copy = work.shutil.copyfileobj
+        failed = False
 
         def fail_in_asset(source, destination, *args, **kwargs):
-            if Path(destination.name) == self.asset and not getattr(fail_in_asset, 'failed', False):
-                fail_in_asset.failed = True
+            nonlocal failed
+            if Path(destination.name) == self.asset and not failed:
+                failed = True
                 destination.write(b'partial')
                 raise OSError('simulated failure')
             return copy(source, destination, *args, **kwargs)
@@ -64,5 +83,25 @@ class BootstrapCatalogTest(unittest.TestCase):
         with patch.object(work.shutil, 'copyfileobj', side_effect=fail_in_asset):
             with self.assertRaisesRegex(OSError, 'simulated failure'):
                 work.publish(self.intermediate)
+
+    def test_first_publication_restores_blob_and_removes_new_projection_on_failure(self):
+        work.bootstrap(self.intermediate, seed=self.seed)
+        self.publish_with_asset_failure()
         self.assertFalse(self.database.exists())
         self.assertEqual(self.asset.read_text(encoding='ascii'), self.export)
+
+    def test_republication_restores_existing_projection_and_embedded_catalog_on_failure(self):
+        work.bootstrap(self.intermediate, seed=self.seed)
+        work.publish(self.intermediate)
+        original_database = self.database.read_bytes()
+        original_asset = self.asset.read_bytes()
+
+        with closing(sqlite3.connect(self.intermediate)) as db, db:
+            db.execute("UPDATE movie SET canonical_title='Updated' WHERE id=1")
+
+        self.publish_with_asset_failure()
+
+        self.assertEqual(self.database.read_bytes(), original_database)
+        self.assertEqual(self.asset.read_bytes(), original_asset)
+        with closing(sqlite3.connect(self.intermediate)) as db:
+            self.assertEqual(db.execute('SELECT canonical_title FROM movie WHERE id=1').fetchone(), ('Updated',))

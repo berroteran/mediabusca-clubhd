@@ -14,10 +14,16 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from tools.python.common.protection import require_work_target
+from tools.python.common.paths import LEGACY_INTERFACE_DATABASE
 from tools.python.catalog.export_embedded_catalog import build_export, read_embedded
-from tools.python.common.single_database import DATABASE, FIELDS, ROOT, WORK_DATABASE, validate_schema
+from tools.python.common.single_database import (
+    DATABASE, FIELDS, LINK_AUDIT_FIELDS, LINK_AUDIT_TRIGGERS, LINK_BASE_FIELDS, LINK_CHECK_1, LINK_CHECK_1_TRIGGER,
+    LINK_IDENTITY_TRIGGER, LINK_PUBLISHED_IDENTITY_FIELDS, LINK_TMDB_FIELDS, LINK_VARIANT_IMDB_FIELDS,
+    LINK_VARIANT_IMDB_TRIGGERS, ROOT, WORK_DATABASE, install_link_check_1_trigger, validate_schema,
+)
 
 EMBEDDED = ROOT / 'shared/catalog-embedded.js'
+COLUMN_DESCRIPTIONS = ROOT / 'docs/COLUMN_DESCRIPTIONS.sql'
 AWARD_FIELDS = FIELDS['movie_award']
 WORK_TABLES = {'work_item', 'candidate', 'attempt', 'catalog_work_meta',
                'work_artifact', 'work_artifact_ref'}
@@ -33,7 +39,7 @@ def connect(path, mode='ro'):
 
 
 def verify(db):
-    if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+    if [row[0] for row in db.execute('PRAGMA integrity_check')] != ['ok']:
         raise ValueError('SQLite integrity check failed.')
     if db.execute('PRAGMA foreign_key_check').fetchone():
         raise ValueError('SQLite foreign key check failed.')
@@ -57,6 +63,15 @@ def validate_work_schema(db, *, optional=None):
     for table, fields in FIELDS.items():
         columns = {r[1] for r in db.execute(f'PRAGMA table_info({identifier(table)})')}
         expected = set(fields.split()) | ({'event_key'} if table == 'movie_award' else set())
+        if table == 'links':
+            expected.difference_update(LINK_PUBLISHED_IDENTITY_FIELDS)
+            expected.update(columns & LINK_PUBLISHED_IDENTITY_FIELDS.keys())
+            if 'check_1' not in columns:
+                expected.remove('check_1')
+            if columns & (LINK_AUDIT_FIELDS.keys() - {'forum_imdb_id'}):
+                expected.update(LINK_AUDIT_FIELDS)
+                if columns & LINK_VARIANT_IMDB_FIELDS.keys():
+                    expected.update(LINK_VARIANT_IMDB_FIELDS)
         if columns - expected or expected - columns - set(optional.get(table, ())):
             raise ValueError(f'Columnas inesperadas en {table}.')
 
@@ -64,6 +79,49 @@ def validate_work_schema(db, *, optional=None):
 def catalog_objects(db):
     return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
                       "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid").fetchall()
+
+
+def project_links(src, dst, ddl, actual):
+    base_fields = [field for field in LINK_BASE_FIELDS if field != 'check_1' or field in actual]
+    if [field for field in actual if field in LINK_BASE_FIELDS] != base_fields:
+        raise ValueError('Columnas públicas inesperadas en links.')
+    dst.execute(ddl)
+    for field in reversed([field for field in actual if field not in LINK_BASE_FIELDS]):
+        dst.execute(f'ALTER TABLE links DROP COLUMN {identifier(field)}')
+    if 'check_1' not in actual:
+        dst.execute(f'ALTER TABLE links ADD COLUMN check_1 {LINK_CHECK_1}')
+    for field, declaration in LINK_PUBLISHED_IDENTITY_FIELDS.items():
+        dst.execute(f'ALTER TABLE links ADD COLUMN {identifier(field)} {declaration}')
+
+    def value(field):
+        return f'l.{identifier(field)}' if field in actual else 'NULL'
+
+    fields = base_fields + list(LINK_PUBLISHED_IDENTITY_FIELDS)
+    projection = [value(field) for field in fields]
+    if {'check_1', 'forum_imdb_id'} <= set(actual):
+        projection[fields.index('imdb_id')] = f"""
+            COALESCE(CASE WHEN l.check_1=1 THEN NULLIF(l.forum_imdb_id,'') END, {value('imdb_id')})
+        """
+    if 'forum_evidence' in actual:
+        projection[fields.index('forum_declared_imdb_id')] = f"""
+            CASE WHEN l.forum_evidence IS NULL THEN {value('forum_declared_imdb_id')}
+            ELSE (SELECT CASE WHEN count(DISTINCT p.value)=1 THEN min(p.value) END
+                  FROM json_each(l.forum_evidence,'$.imdbIds') p
+                  WHERE p.type='text') END
+        """
+        projection[fields.index('forum_imdb_source_link_id')] = f"""
+            CASE WHEN l.forum_evidence IS NULL THEN
+                      COALESCE({value('variant_imdb_source_link_id')}, {value('forum_imdb_source_link_id')})
+                 ELSE {value('variant_imdb_source_link_id')} END
+        """
+    for field in LINK_TMDB_FIELDS:
+        if field in actual and 'tmdb_id' in actual:
+            projection[fields.index(field)] = f'CASE WHEN l.tmdb_id=m.tmdb_id THEN {value(field)} END'
+    column_sql = ','.join(map(identifier, fields))
+    marks = ','.join('?' for _ in fields)
+    select_sql = ','.join(projection)
+    rows = src.execute(f'SELECT {select_sql} FROM links l LEFT JOIN movie m ON m.id=l.movie_id')
+    dst.executemany(f'INSERT INTO links ({column_sql}) VALUES ({marks})', rows)
 
 
 def copy_catalog(src, dst, *, project):
@@ -76,6 +134,12 @@ def copy_catalog(src, dst, *, project):
             continue
         columns = FIELDS[name].split()
         actual = [r[1] for r in src.execute(f'PRAGMA table_info({identifier(name)})')]
+        if name == 'links' and project:
+            project_links(src, dst, ddl, actual)
+            continue
+        missing_check_1 = name == 'links' and 'check_1' not in actual
+        if missing_check_1:
+            columns.remove('check_1')
         if name == 'movie_award' and project:
             if set(actual) != set(columns) | {'event_key'}:
                 raise ValueError('El esquema intermedio de premios no está migrado.')
@@ -88,7 +152,7 @@ def copy_catalog(src, dst, *, project):
                     CHECK(json_valid(recipients_json) AND json_type(recipients_json)='array'),
                 source_name TEXT NOT NULL, source_url TEXT
             )"""
-        elif name != 'movie_award' and actual != columns:
+        elif name not in {'links', 'movie_award'} and actual != columns:
             raise ValueError(f'Columnas inesperadas en {name}.')
         else:
             columns = actual
@@ -98,12 +162,18 @@ def copy_catalog(src, dst, *, project):
         dst.execute(ddl)
         dst.executemany(f'INSERT INTO {table} ({column_sql}) VALUES ({marks})',
                         src.execute(f'SELECT {column_sql} FROM {table}'))
-    for kind, _, table, ddl in objects:
+        if missing_check_1:
+            dst.execute(f'ALTER TABLE links ADD COLUMN check_1 {LINK_CHECK_1}')
+    for kind, name, table, ddl in objects:
+        if project and name in LINK_AUDIT_TRIGGERS | LINK_VARIANT_IMDB_TRIGGERS | {LINK_CHECK_1_TRIGGER, LINK_IDENTITY_TRIGGER}:
+            continue
         if kind in ('index', 'trigger') and table in FIELDS:
             if not (project and table == 'movie_award'):
                 dst.execute(ddl)
     if project:
         dst.execute('CREATE INDEX movie_award_by_movie ON movie_award(movie_id)')
+    else:
+        install_link_check_1_trigger(dst)
 
 
 def archive(db, role, name, data):
@@ -172,14 +242,18 @@ def bootstrap(work=WORK_DATABASE, seed=None):
     with tempfile.TemporaryDirectory(prefix='club-hd-bootstrap-', dir=scratch_root()) as folder:
         folder = Path(folder)
         if seed is None:
-            seed = DATABASE if DATABASE.is_file() else folder / 'published.sqlite'
-            if seed != DATABASE:
+            if DATABASE.is_file():
+                seed = DATABASE
+            elif EMBEDDED.is_file():
+                seed = folder / 'published.sqlite'
                 seed.write_bytes(read_embedded(EMBEDDED))
+            else:
+                seed = DATABASE.with_name(LEGACY_INTERFACE_DATABASE.name)
         candidate = folder / 'work.sqlite'
         snapshot = folder / "source-snapshot.sqlite"
         with closing(connect(seed)) as source:
             source.execute('BEGIN')
-            validate_schema(source)
+            validate_schema(source, allow_legacy_check_1=True)
             verify(source)
             with closing(connect(snapshot, "rwc")) as copy:
                 source.backup(copy)
@@ -243,6 +317,13 @@ def project(work, output):
         dst.execute('BEGIN')
         copy_catalog(src, dst, project=True)
         validate_schema(dst)
+        dst.execute(COLUMN_DESCRIPTIONS.read_text(encoding='utf-8'))
+        expected = {(table, column) for table, fields in FIELDS.items() for column in fields.split()}
+        expected.update(('column_descriptions', row[1]) for row in dst.execute('PRAGMA table_info(column_descriptions)'))
+        descriptions = dst.execute('SELECT table_name, column_name, description FROM column_descriptions').fetchall()
+        documented = {(table, column) for table, column, description in descriptions if description and description.strip()}
+        if expected != documented or len(descriptions) != len(expected):
+            raise ValueError('El diccionario de columnas contiene descripciones faltantes, sobrantes o duplicadas.')
         verify(dst)
         dst.commit()
         dst.execute('VACUUM')
@@ -270,7 +351,7 @@ def check_publish_target(path):
         raise ValueError(f'Cierra el escritor de {path} antes de publicar.')
 
 
-def publish(work, *, expected=None):
+def publish(work, *, expected=None, rename_only=False):
     scratch = scratch_root().resolve()
     folder = Path(tempfile.mkdtemp(prefix='club-hd-projection-', dir=scratch))
     if folder.resolve().parent != scratch or folder.is_symlink():
@@ -282,7 +363,20 @@ def publish(work, *, expected=None):
 
     try:
         projected = folder / DATABASE.name
-        project(work, projected)
+        if rename_only:
+            if DATABASE.exists():
+                raise FileExistsError(f'La proyección con el nombre nuevo ya existe: {DATABASE}')
+            check_publish_target(EMBEDDED)
+            expected = (None, digest(EMBEDDED)) if expected is None else expected
+            published = read_embedded(EMBEDDED)
+            legacy = DATABASE.with_name(LEGACY_INTERFACE_DATABASE.name)
+            if legacy.exists():
+                check_publish_target(legacy)
+                if digest(legacy) != hashlib.sha256(published).hexdigest():
+                    raise ValueError('La base anterior y el catálogo embebido difieren.')
+            projected.write_bytes(published)
+        else:
+            project(work, projected)
         script, metadata = build_export(projected, file_name=DATABASE.name)
         asset = folder / EMBEDDED.name
         asset.write_text(script, encoding='ascii', newline='\n')
@@ -340,6 +434,7 @@ def main():
     action.add_argument('--initialize', action='store_true')
     action.add_argument('--project', type=Path, metavar='SQLITE')
     action.add_argument('--publish', action='store_true')
+    action.add_argument('--rename-published', action='store_true', help='Reemite la proyección con el nombre actual y los mismos bytes SQLite.')
     args = parser.parse_args()
     if args.seed and not args.initialize:
         parser.error('--seed requiere --initialize.')
@@ -349,7 +444,7 @@ def main():
         elif args.project:
             project(args.work_db, args.project)
         else:
-            print(json.dumps(publish(args.work_db), indent=2))
+            print(json.dumps(publish(args.work_db, rename_only=args.rename_published), indent=2))
     except (OSError, ValueError, sqlite3.Error) as error:
         parser.exit(1, str(error) + '\n')
 

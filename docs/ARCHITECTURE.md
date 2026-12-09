@@ -15,7 +15,7 @@ Java y Python se usan solo para preparar y mantener los datos.
    herramientas Python de importación y conciliación usan esa misma intermedia.
 3. Tras revisar los cambios, `Actualizar-Datos.bat publish-interface` o
    `Preparar-Base.bat` invocan el publicador Python. Este construye la
-   proyección de 21 tablas en `data/Club HD 2026.sqlite` y genera su copia
+   proyección de 21 tablas en `data/Club-HD 2026.sqlite` y genera su copia
    comprimida, `shared/catalog-embedded.js`.
 4. V1 y V2 abren el embebido en memoria con `shared/database.js` y consultan
    los datos con `shared/catalog-data.js`. La proyección conserva los datos

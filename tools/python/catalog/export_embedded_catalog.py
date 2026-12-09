@@ -11,6 +11,7 @@ from pathlib import Path
 import tempfile
 import sqlite3
 from tools.python.common.protection import require_work_target
+from tools.python.common.paths import PROJECT_NAME
 from tools.python.common.single_database import DATABASE, ROOT, validate_schema
 
 
@@ -38,7 +39,7 @@ def build_export(source, *, file_name=None):
     if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
         raise RuntimeError('The source changed during export. Run again after closing its writer.')
     name = Path(file_name or source.name)
-    metadata = dict(format='sqlite-gzip-base64', name=name.stem,
+    metadata = dict(format='sqlite-gzip-base64', name=PROJECT_NAME if name.name == DATABASE.name else name.stem,
                     fileName=name.name, databaseBytes=len(database),
                     gzipBytes=len(compressed), sha256=digest)
     script = ('/* Shared catalog export. Regenerate with python -m tools.python.catalog.export_embedded_catalog. */\n'
@@ -77,7 +78,7 @@ def main():
     except ValueError as exc:
         parser.error(str(exc))
     if source != DATABASE.resolve():
-        parser.error('La única fuente es data/Club HD 2026.sqlite.')
+        parser.error(f'La única fuente es {DATABASE.relative_to(ROOT).as_posix()}.')
     if source == output:
         parser.error('Source and output must be different files.')
     try:

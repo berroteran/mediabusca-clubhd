@@ -3,7 +3,7 @@
 - Intermedia privada: `private/identity-work/identity-work.sqlite`. Contiene el
   catálogo de trabajo, la cola de identidad y los archivos de respaldo y
   conciliación. Git ignora todo el directorio privado.
-- Interfaz: `data/Club HD 2026.sqlite` y su copia para abrir directamente en el
+- Interfaz: `data/Club-HD 2026.sqlite` y su copia para abrir directamente en el
   navegador, `shared/catalog-embedded.js`. Ambos contienen la misma proyección
   SQLite de 21 tablas. No incluyen las colas, capturas, decisiones ni archivos
   históricos de la intermedia.
@@ -24,6 +24,17 @@ revisar el resultado:
 .\Actualizar-Datos.bat identity-report --report "$env:LOCALAPPDATA\Codex\scratch\club-hd-identity-report.html"
 .\Actualizar-Datos.bat publish-interface
 ```
+
+Para migrar una instalación con el nombre anterior, el publicador puede
+crear `data/Club-HD 2026.sqlite` y actualizar los metadatos del embebido con
+los mismos bytes SQLite de la publicación existente:
+
+```powershell
+python -B -m tools.python.catalog.catalog_work --rename-published
+```
+
+El modo de renombrado requiere que el archivo nuevo aún no exista. Si hay una
+SQLite con el nombre anterior, se comprueba que sea idéntica al embebido.
 
 Para conciliar premios, ejecuta el importador con la ruta de la intermedia,
 el respaldo histórico comprimido, uno o más `--source` y un `--report` local.
