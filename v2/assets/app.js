@@ -95,6 +95,9 @@ window.startCatalogV2 = function() {
   };
   const load = (name, source) => window.MediaBusca.load(name, source);
   const collectionsByMovie = new Map();
+  const movieCollectionsRoute = (movieId, collectionId) =>
+    '/colecciones?' + (collectionId == null ? '' : 'id=' + encodeURIComponent(collectionId) + '&')
+    + 'pelicula=' + encodeURIComponent(movieId);
   let collectionsReady;
   function getCollections() {
     if (!collectionsReady) collectionsReady = load('collections').then(collections => {
@@ -399,8 +402,7 @@ window.startCatalogV2 = function() {
     const genres = (movie.genres || []).slice(0, 3).map(genre => element('span', {class: 'chip', text: genre}));
     const rating = movie.imdbRating != null && element('span', {class: 'chip', text: 'IMDb ' + movie.imdbRating.toFixed(1)});
     const collections = collectionsByMovie.get(Number(movie.id)) || [];
-    const collectionsUrl = '/colecciones?' + (collections.length === 1 ? 'id=' + encodeURIComponent(collections[0].id) + '&' : '')
-      + 'pelicula=' + encodeURIComponent(movie.id);
+    const collectionsUrl = movieCollectionsRoute(movie.id, collections.length === 1 ? collections[0].id : null);
     const actions = element('div', {class: 'card-actions'},
       element('button', {class: 'button card-detail', type: 'button', text: 'Ver ficha',
         'aria-label': 'Ver ficha de ' + movie.title, onclick: () => navigate('/pelicula/' + movie.id)}),
@@ -553,7 +555,11 @@ window.startCatalogV2 = function() {
           title: 'Ver películas dirigidas por ' + credit.name, text: credit.name,
         }))
       : (movie.directors || []).map(name => element('span', {class: 'director-name', text: name}));
-    const metadata = element('table', {class: 'detail-metadata', 'aria-label': 'Dirección, guion, géneros y premios'},
+    const collections = collectionsByMovie.get(Number(movie.id)) || [];
+    const metadata = element('table', {
+      class: 'detail-metadata',
+      'aria-label': collections.length ? 'Dirección, guion, géneros, premios y colecciones' : 'Dirección, guion, géneros y premios',
+    },
       element('tbody', {},
         element('tr', {},
           element('th', {scope: 'row', text: 'Dirección'}),
@@ -566,7 +572,14 @@ window.startCatalogV2 = function() {
           element('td', {}, genres.length ? element('div', {class: 'chips'}, ...genres) : element('span', {class: 'muted', text: 'Sin géneros registrados.'}))),
         element('tr', {},
           element('th', {scope: 'row', text: 'Premios'}),
-          element('td', {}, window.renderMovieAwards(detail.awards)))));
+          element('td', {}, window.renderMovieAwards(detail.awards))),
+        collections.length > 0 && element('tr', {},
+          element('th', {scope: 'row', text: collections.length === 1 ? 'Colección' : 'Colecciones'}),
+          element('td', {}, element('ul', {class: 'detail-collection-links', role: 'list'},
+            ...collections.map(collection => element('li', {}, element('a', {
+              href: '#' + movieCollectionsRoute(movie.id, collection.id),
+              text: collection.name,
+            }))))))));
     setView(element('article', {class: 'movie-detail'},
       element('aside', {class: 'detail-sidebar', 'aria-label': 'Póster y ficha técnica'},
         element('div', {class: 'detail-poster'}, moviePoster(movie),

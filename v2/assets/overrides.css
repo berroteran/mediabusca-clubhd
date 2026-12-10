@@ -96,9 +96,10 @@
 .detail-metadata th, .detail-metadata td { padding: .55rem; vertical-align: top; text-align: left; }
 .detail-metadata th { width: 5.25rem; white-space: nowrap; color: var(--muted); font-weight: 650; }
 .detail-metadata .director-name { display: block; font-size: 1rem; font-weight: 650; }
-.director-link { color: #c9e8ff; text-underline-offset: .15em; }
-.director-link:hover { color: #fff; }
-.director-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.detail-collection-links { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.director-link, .detail-collection-links a { color: #c9e8ff; text-underline-offset: .15em; }
+.director-link:hover, .detail-collection-links a:hover { color: #fff; }
+.director-link:focus-visible, .detail-collection-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .director-profile { grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr); margin-top: 1rem; }
 .director-profile h1 { margin: .1rem 0 .5rem; overflow-wrap: anywhere; }
 .detail-metadata tr + tr > * { border-top: 1px solid var(--line); }
