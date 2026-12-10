@@ -24,13 +24,13 @@ def main():
     code=scripts[0][start+end:].lstrip(';')+'\n'+scripts[1]
     (root/'v1/app.js').write_text('window.startCatalogV1 = function(categories) {\n'+code+'\n};\n',encoding='utf-8')
     (root/'v1/styles.css').write_text('\n'.join(re.findall(r'<style[^>]*>(.*?)</style>',classic,re.S)),encoding='utf-8')
-    template=re.search(r'<body>(.*?)<script>',classic,re.S).group(1).replace('MediaBusca ClubHD · Personal','MediaBusca ClubHD · V1')
+    template=re.search(r'<body>(.*?)<script>',classic,re.S).group(1).replace('MediaBusca ClubHD · Personal','Catalogo Club-HD · V1')
     bar='''<section class="database-bar" aria-label="Base de datos"><button type="button" id="open-database">Abrir base de datos</button>
     <button type="button" id="refresh-database">Actualizar lectura</button><a href="../VERSION/index.html">OTHER</a>
-    <span id="database-status" role="status" aria-live="polite">Selecciona data/Club HD 2026.sqlite para consultar el catálogo.</span></section>'''
+    <span id="database-status" role="status" aria-live="polite">Selecciona data/Club-HD 2026.sqlite para consultar el catálogo.</span></section>'''
     common='\n'.join('<script src="../shared/'+f+'" defer></script>' for f in ['vendor/sqlite-runtime.js','sqlite-worker.js','database.js','catalog-data.js'])
     html='''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>MediaBusca ClubHD · V1</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="../shared/database.css">
+    <title>Catalogo Club-HD · V1</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="../shared/database.css">
     COMMON<script src="app.js" defer></script><script src="../shared/launcher.js" defer></script></head><body data-version="v1">BAR
     <p class="database-help">Abre la misma base en ambas versiones. Después de actualizarla con el proceso independiente, pulsa Actualizar lectura.</p>
     <template id="classic-template">TEMPLATE</template><div id="classic-view"></div></body></html>'''
@@ -41,9 +41,9 @@ def main():
     app=app.rstrip()[:-5]+"  return () => window.removeEventListener('hashchange', render);\n};\n"
     (root/'v2/assets/app.js').write_text(app,encoding='utf-8')
     modern='''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>MediaBusca ClubHD · V2</title><link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="assets/overrides.css"><link rel="stylesheet" href="../shared/database.css">
+    <title>Catalogo Club-HD · V2</title><link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="assets/overrides.css"><link rel="stylesheet" href="../shared/database.css">
     COMMON<script src="assets/app.js" defer></script><script src="../shared/launcher.js" defer></script></head><body data-version="v2">BAR
-    <header class="site-header"><a class="brand" href="#/catalogo">MediaBusca Club HD</a><p>Catálogo local de películas · V2</p></header>
+    <header class="site-header"><a class="brand" href="#/catalogo">Catalogo Club-HD</a><p>Catálogo local de películas · V2</p></header>
     <nav id="navigation" aria-label="Secciones"></nav><main id="app" tabindex="-1"></main></body></html>'''
     (root/'v2/index.html').write_text(modern.replace('COMMON',common).replace('BAR',bar.replace('VERSION','v1').replace('OTHER','Abrir V1')),encoding='utf-8')
     archive=backup/'retired-web-snapshots'

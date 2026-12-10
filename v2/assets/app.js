@@ -185,7 +185,7 @@ window.startCatalogV2 = function() {
     viewNavigation.hidden = !showViewNavigation;
     viewNavigation.replaceChildren(...(!showViewNavigation ? []
       : [controls, element('nav', {class: 'breadcrumbs', 'aria-label': 'Ubicación actual'}, list)]));
-    document.title = (heading || crumbs.at(-1).text) + ' · MediaBusca ClubHD · V2';
+    document.title = (heading || crumbs.at(-1).text) + ' · Catalogo Club-HD · V2';
   }
   const catalogFields = {category: 'categoria', initial: 'inicial', edition: 'edicion', quality: 'calidad', genre: 'genero', rating: 'imdb', library: 'biblioteca'};
   function readCatalogState() {

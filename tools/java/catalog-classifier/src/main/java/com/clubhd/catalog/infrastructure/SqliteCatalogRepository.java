@@ -52,8 +52,9 @@ public class SqliteCatalogRepository implements AutoCloseable {
     }
 
     protected SqliteCatalogRepository(Path databasePath, boolean initializeLegacy) throws SQLException, IOException {
-        if (initializeLegacy && databasePath.getFileName().toString().equals("Club HD 2026.sqlite"))
-            throw new IOException("Club HD 2026.sqlite requiere CompactCatalogRepository; no se ejecutarán migraciones antiguas.");
+        String fileName = databasePath.getFileName().toString();
+        if (initializeLegacy && (fileName.equals("Club-HD 2026.sqlite") || fileName.equals("Club HD 2026.sqlite")))
+            throw new IOException("La proyección de Catalogo Club-HD requiere CompactCatalogRepository.");
         if (!initializeLegacy && !Files.isRegularFile(databasePath)) throw new IOException("No existe la base: " + databasePath);
         Path parent = databasePath.toAbsolutePath().getParent();
         if (parent != null) Files.createDirectories(parent);

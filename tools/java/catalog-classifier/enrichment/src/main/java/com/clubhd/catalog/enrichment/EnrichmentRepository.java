@@ -16,8 +16,9 @@ public final class EnrichmentRepository implements AutoCloseable {
     private final boolean retainSourceAudit;
     private final Map<Snapshot,Long> snapshotIds = new IdentityHashMap<>();
     public EnrichmentRepository(Path path) throws SQLException,IOException {
-        if (path.getFileName().toString().equals("Club HD 2026.sqlite"))
-            throw new IOException("Módulo de auditoría retirado. Use el actualizador compacto; no se modificará Club HD 2026.sqlite.");
+        String fileName = path.getFileName().toString();
+        if (fileName.equals("Club-HD 2026.sqlite") || fileName.equals("Club HD 2026.sqlite"))
+            throw new IOException("Use el actualizador compacto para Catalogo Club-HD.");
         if(!Files.isRegularFile(path)) throw new IOException("Catalog database does not exist: "+path);
         var config=new org.sqlite.SQLiteConfig();config.setBusyTimeout(60_000);
         // Acquire the writer reservation before reading during migrations. A deferred

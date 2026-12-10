@@ -1,9 +1,9 @@
-# MediaBusca Club-HD
+# Catalogo Club-HD
 
 Explora el catálogo de películas de Club-HD, descubre títulos y encuentra los
 que te interesan desde una sola página.
 
-![Pantalla de inicio de MediaBusca: elige la versión clásica V1 o la moderna V2](assets/landing/pantalla-inicio.png)
+![Pantalla de inicio de Catalogo Club-HD: elige la versión clásica V1 o la moderna V2](assets/landing/pantalla-inicio.png)
 
 ## ¿Qué puedes hacer?
 

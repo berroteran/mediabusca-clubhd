@@ -1,7 +1,7 @@
 """Pilot and transactional replay for the approved flat link schema.
 
 Backups and pilots must be outside the consolidated project. The only active
-database is data/Club HD 2026.sqlite; neither HTML owns another database.
+database is data/Club-HD 2026.sqlite; neither HTML owns another database.
 """
 import argparse
 import json
@@ -14,7 +14,7 @@ from contextlib import closing
 from tools.python.common.paths import JAVA_CLASSIFIER, LEGACY_CLASSIFIER, ROOT
 from tools.python.migrations.migrate_original_links import connect, backup, fingerprint, sha, all_digests, digest_table, require, write
 
-DATABASE = ROOT / 'data/Club HD 2026.sqlite'
+DATABASE = ROOT / 'data/Club-HD 2026.sqlite'
 JAR = LEGACY_CLASSIFIER / 'target/catalog-classifier-1.0.0.jar'
 SQL = JAVA_CLASSIFIER / 'src/main/resources/flat-links-schema.sql'
 HELPER = pathlib.Path(__file__).with_name('migrate_original_links.py')

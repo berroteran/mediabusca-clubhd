@@ -1,6 +1,6 @@
-# Arquitectura de MediaBusca ClubHD
+# Arquitectura de Catalogo Club-HD
 
-MediaBusca ClubHD es un catálogo local. `index.html` abre V1 o V2. Ambas
+Catalogo Club-HD es un catálogo local. `index.html` abre V1 o V2. Ambas
 interfaces se ejecutan desde `file://` con JavaScript y SQLite WebAssembly.
 Java y Python se usan solo para preparar y mantener los datos.
 

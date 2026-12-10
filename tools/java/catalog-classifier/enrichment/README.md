@@ -1,4 +1,4 @@
-> Módulo histórico retirado del flujo activo. Rechaza `Club HD 2026.sqlite`
+> Módulo histórico retirado del flujo activo. Rechaza `Club-HD 2026.sqlite`
 > para no restaurar tablas de auditoría. Use el actualizador de la raíz.
 
 # Catalog enrichment: TMDB + Wikidata

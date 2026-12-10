@@ -50,7 +50,7 @@
       setLoading(false);
       document.dispatchEvent(new CustomEvent('mediabusca-ready',{detail:totals[0]}));
     } catch(error) {
-      console.error('[MediaBusca]',error);
+      console.error('[Catalogo Club-HD]',error);
       if(stopView){stopView();stopView=null;}
       const target=document.getElementById('app')||document.getElementById('classic-view');
       target?.replaceChildren();

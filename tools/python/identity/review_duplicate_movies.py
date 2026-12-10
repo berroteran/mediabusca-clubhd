@@ -494,7 +494,7 @@ def classify(group, basics, akas, details, reader, scope_findings, source_findin
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database", type=Path, default=PROJECT.parent / "data/Club HD 2026.sqlite")
+    parser.add_argument("--database", type=Path, default=PROJECT.parent / "data/Club-HD 2026.sqlite")
     parser.add_argument("--run-dir", type=Path, default=PROJECT / "data/catalog-deduplication-20261128")
     parser.add_argument("--fetch-missing", action="store_true")
     parser.add_argument("--token-file", type=Path, default=ROOT / "TMDB-token.txt")

@@ -7,8 +7,8 @@ import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
+from tools.python.common.paths import INTERFACE_DATABASE, ROOT
 
-ROOT = Path(__file__).resolve().parents[3]
 OUTPUT = ROOT / 'private' / 'imdb-titles.js'
 ATTRIBUTION = 'Information courtesy of IMDb (https://www.imdb.com). Used with permission.'
 SPANISH_REGIONS = (b'GT', b'MX', b'ES', b'AR', b'CO', b'CL', b'PE', b'VE', b'UY',
@@ -69,7 +69,7 @@ def read_titles(dataset, ids):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('akas', type=Path, help='Archivo oficial title.akas.tsv.gz de IMDb')
-    parser.add_argument('--database', type=Path, default=ROOT / 'data' / 'Club HD 2026.sqlite')
+    parser.add_argument('--database', type=Path, default=INTERFACE_DATABASE)
     args = parser.parse_args()
     with sqlite3.connect(args.database.resolve().as_uri() + '?mode=ro', uri=True) as connection:
         rows = connection.execute("""

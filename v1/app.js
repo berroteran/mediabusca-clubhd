@@ -384,7 +384,7 @@ return (() => {
     else if (category.directorGroups) renderDirectorsForLanguage(category);
     else if (category.code === 'ALL') renderAllForLanguage(category, currentRoute.order, currentRoute.direction);
     else renderMovieCategoryForLanguage(category.name, category.movies, null, currentRoute.order, currentRoute.direction);
-    document.title = (panel.querySelector('h2')?.textContent || category.name) + ' · MediaBusca ClubHD · V1';
+    document.title = (panel.querySelector('h2')?.textContent || category.name) + ' · Catalogo Club-HD · V1';
   }
   tabs.querySelectorAll('[role=tab]').forEach(button => button.addEventListener('click', () => {
     const index = Number(button.dataset.i);

@@ -1,6 +1,6 @@
-# Club HD 2026: base compartida de las interfaces
+# Club-HD 2026: base compartida de las interfaces
 
-`data/Club HD 2026.sqlite` es la proyección de lectura de V1 y V2.
+`data/Club-HD 2026.sqlite` es la proyección de lectura de V1 y V2.
 Se regenera a partir de la base intermedia privada del actualizador.
 El publicador construye también `shared/catalog-embedded.js` con el codificador compartido:
 una única exportación comprimida con gzip y codificada en Base64 para ambas

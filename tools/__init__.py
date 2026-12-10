@@ -1,1 +1,1 @@
-"""MediaBusca catalog tooling."""
+"""Catalogo Club-HD tooling."""

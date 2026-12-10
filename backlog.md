@@ -1,4 +1,4 @@
-# Backlog de MediaBusca
+# Backlog de Catalogo Club-HD
 
 Los códigos `MB-001`, `MB-002` y siguientes forman una secuencia única para todos los tipos. Cada código se conserva aunque cambien el título, el tipo o la prioridad, y nunca se reutiliza.
 
@@ -47,8 +47,8 @@ Como persona que consulta una ficha, quiero ver dónde está disponible la pelí
 
 **Descripción**
 
-Estimar el país de la conexión por IP pública al abrir MediaBusca y usarlo como valor inicial. Permitir que el usuario seleccione otro país y que su elección tenga prioridad. Mantener disponible el selector si falla la detección automática.
+Estimar el país de la conexión por IP pública al abrir Catalogo Club-HD y usarlo como valor inicial. Permitir que el usuario seleccione otro país y que su elección tenga prioridad. Mantener disponible el selector si falla la detección automática.
 
 **Historia de usuario**
 
-Como persona que busca dónde ver una película, quiero que MediaBusca sugiera el país de mi conexión y me permita corregirlo para ver las plataformas disponibles en el país que me interesa.
+Como persona que busca dónde ver una película, quiero que Catalogo Club-HD sugiera el país de mi conexión y me permita corregirlo para ver las plataformas disponibles en el país que me interesa.

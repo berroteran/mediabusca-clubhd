@@ -98,7 +98,7 @@ def replay(database, baseline, gate, report):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('mode', choices=['rehearse', 'replay', 'verify'])
-    p.add_argument('--database', type=Path, default=base.ROOT/'data/Club HD 2026.sqlite')
+    p.add_argument('--database', type=Path, default=base.ROOT/'data/Club-HD 2026.sqlite')
     p.add_argument('--baseline', type=Path, required=True)
     p.add_argument('--pilot', type=Path)
     p.add_argument('--pilot-report', type=Path)

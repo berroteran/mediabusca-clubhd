@@ -53,7 +53,7 @@ public final class StaticSiteExporter {
         writeActorChunks(data, actors);
         writeMovieChunks(data, movies, linksByMovie, castByMovie, awardsByMovie);
         write(data.resolve("manifest.js"), script("manifest", Map.of("movieChunkCount", MOVIE_CHUNK_COUNT,
-                "generatedBy", "MediaBusca Club HD", "schemaVersion", 1)));
+                "generatedBy", "Catalogo Club-HD", "schemaVersion", 1)));
     }
 
     private Map<String, Object> bootstrap(Map<Long, CatalogMovie> movies, Map<Long, List<CatalogMovie>> linksByMovie,
@@ -279,10 +279,10 @@ public final class StaticSiteExporter {
                 <!doctype html>
                 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
                 <meta name="author" content="Omar Berroterán Silva"><link rel="author" href="https://github.com/berroteran">
-                <title>MediaBusca Club HD</title><link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="assets/overrides.css">
+                <title>Catalogo Club-HD</title><link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="assets/overrides.css">
                 <script>window.MediaBusca=window.MediaBusca||{chunks:new Map(),waiters:new Map(),register(name,payload){this.chunks.set(name,payload);const waiter=this.waiters.get(name);if(waiter){waiter.resolve(payload);this.waiters.delete(name)}},load(name,src){if(this.chunks.has(name))return Promise.resolve(this.chunks.get(name));const waiting=this.waiters.get(name);if(waiting)return waiting.promise;let resolve,reject;const promise=new Promise((ok,no)=>{resolve=ok;reject=no});this.waiters.set(name,{promise,resolve,reject});const script=document.createElement('script');script.src=src;script.async=true;script.onerror=()=>{this.waiters.delete(name);reject(new Error('No se pudo cargar '+src))};document.head.append(script);return promise}};</script>
                 <script src="data/bootstrap.js" defer></script><script src="data/manifest.js" defer></script><script src="assets/app.js" defer></script></head>
-                <body><header class="site-header"><a class="brand" href="#/catalogo">MediaBusca Club HD</a><p>Catálogo local de películas</p></header><nav id="navigation" aria-label="Secciones"></nav><main id="app" tabindex="-1"></main></body></html>
+                <body><header class="site-header"><a class="brand" href="#/catalogo">Catalogo Club-HD</a><p>Catálogo local de películas</p></header><nav id="navigation" aria-label="Secciones"></nav><main id="app" tabindex="-1"></main></body></html>
                 """;
     }
 

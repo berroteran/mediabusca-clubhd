@@ -9,7 +9,7 @@ lectoras. No se añaden tablas, columnas, capturas ni logs al catálogo.
 
 ## Dos archivos con responsabilidades distintas
 
-- `data/Club HD 2026.sqlite`: proyección de 21 tablas para V1 y V2. Solo
+- `data/Club-HD 2026.sqlite`: proyección de 21 tablas para V1 y V2. Solo
   contiene las identidades y los metadatos seleccionados para la interfaz.
 - `private/identity-work/identity-work.sqlite`: catálogo de mantenimiento,
   cola reanudable, candidatos, respuestas e historial privado. Está ignorada

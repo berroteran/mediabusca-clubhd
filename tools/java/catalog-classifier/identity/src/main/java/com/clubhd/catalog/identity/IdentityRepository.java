@@ -23,8 +23,9 @@ public final class IdentityRepository implements AutoCloseable {
     private final Connection db;
     private final boolean checkedMode;
     public IdentityRepository(Path file,boolean readOnly)throws Exception {
-        if (file.getFileName().toString().equals("Club HD 2026.sqlite"))
-            throw new IllegalArgumentException("Módulo de auditoría retirado. Use el actualizador compacto; no se modificará Club HD 2026.sqlite.");
+        String fileName = file.getFileName().toString();
+        if (fileName.equals("Club-HD 2026.sqlite") || fileName.equals("Club HD 2026.sqlite"))
+            throw new IllegalArgumentException("Use el actualizador compacto para Catalogo Club-HD.");
         var config=new SQLiteConfig();config.setBusyTimeout(15000);config.enforceForeignKeys(true);config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
         db=DriverManager.getConnection(readOnly?"jdbc:sqlite:file:"+file.toAbsolutePath().toString().replace('\\','/')+"?mode=ro":"jdbc:sqlite:"+file.toAbsolutePath(),config.toProperties());
         try(var s=db.createStatement()){s.execute("PRAGMA busy_timeout=15000");s.execute("PRAGMA foreign_keys=ON");}

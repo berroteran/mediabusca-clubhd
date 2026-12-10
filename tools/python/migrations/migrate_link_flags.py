@@ -12,6 +12,7 @@ from pathlib import Path
 import sqlite3
 
 from tools.python.common.protection import require_work_target
+from tools.python.common.paths import INTERFACE_DATABASE, LEGACY_INTERFACE_DATABASE
 
 OLD_LINK_COLUMNS = 'id link extracted_title release_year variant quality method dual_audio movie_id'.split()
 FLAGS = ('is_pack', 'is_corto')
@@ -40,7 +41,8 @@ def migrate(database, manifest, expected_sha256=None):
     before_hash = hashlib.sha256(database.read_bytes()).hexdigest()
     if expected_sha256:
         require(before_hash == expected_sha256.lower(), 'Database changed since the reviewed snapshot.')
-    require(database.name == 'Club HD 2026.sqlite', 'Select a same-named independent working copy.')
+    require(database.name in (INTERFACE_DATABASE.name, LEGACY_INTERFACE_DATABASE.name),
+            'Select a same-named independent working copy.')
     connection = sqlite3.connect(database.as_uri() + '?mode=rw', uri=True)
     try:
         connection.execute('PRAGMA foreign_keys=ON')
