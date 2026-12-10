@@ -418,9 +418,15 @@ window.startCatalogV2 = function() {
       element('span', {text: 'YA LA TENGO'}));
   }
 
+  const shortRuntime = movie => movie.isShort && movie.runtimeMinutes > 0 ? movie.runtimeMinutes : null;
+  const runtimeLabel = (minutes, className) => element('time', {
+    class: className, datetime: 'PT' + minutes + 'M', title: 'Duración', text: format.format(minutes) + ' min',
+  });
+
   function movieCard(movie, character, links = sourceLinks(movie)) {
     const genres = (movie.genres || []).slice(0, 3).map(genre => element('span', {class: 'chip', text: genre}));
     const rating = movie.imdbRating != null && element('span', {class: 'chip', text: 'IMDb ' + movie.imdbRating.toFixed(1)});
+    const minutes = shortRuntime(movie);
     const collections = collectionsByMovie.get(Number(movie.id)) || [];
     const collectionsUrl = movieCollectionsRoute(movie.id, collections.length === 1 ? collections[0].id : null);
     const actions = element('div', {class: 'card-actions'},
@@ -435,7 +441,7 @@ window.startCatalogV2 = function() {
         element('h3', {text: movie.title}),
         character && element('p', {class: 'muted', text: character}),
         qualityLinks(links),
-        element('div', {class: 'chips'}, ...genres, rating),
+        element('div', {class: 'chips'}, ...genres, rating, minutes && runtimeLabel(minutes, 'chip short-runtime')),
         actions));
   }
   function catalogInitialFilter() {
@@ -539,6 +545,7 @@ window.startCatalogV2 = function() {
       ? spanish : null;
     const originalTitle = imdbOriginal || movie.originalTitle?.trim();
     const releaseLabel = movie.releaseLabel?.trim() || movie.year;
+    const minutes = shortRuntime(movie);
     const imdb = movie.imdbId && element('a', {class: 'button detail-external detail-imdb', href: 'https://www.imdb.com/title/' + movie.imdbId + '/', target: '_blank', rel: 'noopener noreferrer'},
       element('span', {class: 'imdb-icon', 'aria-hidden': 'true', text: 'IMDB'}),
       element('span', {text: 'Ver en IMDB'}));
@@ -618,10 +625,13 @@ window.startCatalogV2 = function() {
             spanishSubtitle && element('p', {class: 'detail-spanish-title', text: spanishSubtitle}),
             originalTitle && element('p', {class: 'detail-original-title'}, 'Título original: ',
               element('bdi', {text: originalTitle}))),
-          (releaseLabel || ratings.length > 0) && element('div', {class: 'detail-facts'},
+          (releaseLabel || minutes || ratings.length > 0) && element('div', {class: 'detail-facts'},
             releaseLabel && element('div', {class: 'detail-release'},
               element('span', {class: 'rating-label', text: 'Año'}),
               element('strong', {class: 'rating-number', text: releaseLabel})),
+            minutes && element('div', {class: 'detail-release'},
+              element('span', {class: 'rating-label', text: 'Duración'}),
+              element('strong', {}, runtimeLabel(minutes, 'rating-number short-runtime'))),
             ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings))),
         element('p', {class: 'detail-overview', text: detail.overview || 'Sin sinopsis registrada.'}),
         (imdb || tmdb || trailer) && element('div', {class: 'link-list detail-info-links', role: 'group', 'aria-label': 'Información y tráiler'}, imdb, tmdb, trailer),

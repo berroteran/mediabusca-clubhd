@@ -48,6 +48,24 @@ contienen los campos leídos por las pantallas y sus claves de relación. La bas
 no incluye `enrichment_*`, historial de identificaciones, registros de fusiones,
 títulos alternativos no consultados ni evidencias técnicas.
 
+## Duración de cortometrajes
+
+V1 muestra la duración junto al enlace y V2 en la tarjeta y en la ficha. Se
+muestra la duración en minutos de la obra identificada en IMDb.
+
+Para actualizar la instalación local, importa el `title.basics.tsv.gz` de
+IMDb a la base intermedia y revisa el resultado antes de regenerar la interfaz
+con el [publicador](CATALOG_WORK.md):
+
+```powershell
+python -B -m tools.python.metadata.import_short_runtimes "C:\ruta\title.basics.tsv.gz"
+```
+
+La importación exige identificación, año, tipo y duración compatibles para
+todo el lote. Conserva la evidencia y el SHA-256 del dataset en la intermedia.
+Las duraciones importadas y el catálogo resultante son para uso personal
+local según las [condiciones de IMDb](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX).
+
 ## Títulos IMDb de uso personal
 
 La ficha de V2 puede mostrar los títulos localizados de IMDb al abrirse desde

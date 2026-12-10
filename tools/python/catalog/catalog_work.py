@@ -19,7 +19,7 @@ from tools.python.catalog.export_embedded_catalog import build_export, read_embe
 from tools.python.common.single_database import (
     DATABASE, FIELDS, LINK_AUDIT_FIELDS, LINK_AUDIT_TRIGGERS, LINK_BASE_FIELDS, LINK_CHECK_1, LINK_CHECK_1_TRIGGER,
     LINK_IDENTITY_TRIGGER, LINK_PUBLISHED_IDENTITY_FIELDS, LINK_TMDB_FIELDS, LINK_VARIANT_IMDB_FIELDS,
-    LINK_VARIANT_IMDB_TRIGGERS, ROOT, WORK_DATABASE, install_link_check_1_trigger, validate_schema,
+    LINK_VARIANT_IMDB_TRIGGERS, ROOT, RUNTIME_MINUTES, WORK_DATABASE, install_link_check_1_trigger, validate_schema,
 )
 
 EMBEDDED = ROOT / 'shared/catalog-embedded.js'
@@ -63,6 +63,8 @@ def validate_work_schema(db, *, optional=None):
     for table, fields in FIELDS.items():
         columns = {r[1] for r in db.execute(f'PRAGMA table_info({identifier(table)})')}
         expected = set(fields.split()) | ({'event_key'} if table == 'movie_award' else set())
+        if table == 'movie_metadata' and 'runtime_minutes' not in columns:
+            expected.remove('runtime_minutes')
         if table == 'links':
             expected.difference_update(LINK_PUBLISHED_IDENTITY_FIELDS)
             expected.update(columns & LINK_PUBLISHED_IDENTITY_FIELDS.keys())
@@ -138,8 +140,11 @@ def copy_catalog(src, dst, *, project):
             project_links(src, dst, ddl, actual)
             continue
         missing_check_1 = name == 'links' and 'check_1' not in actual
+        missing_runtime = name == 'movie_metadata' and 'runtime_minutes' not in actual
         if missing_check_1:
             columns.remove('check_1')
+        if missing_runtime:
+            columns.remove('runtime_minutes')
         if name == 'movie_award' and project:
             if set(actual) != set(columns) | {'event_key'}:
                 raise ValueError('El esquema intermedio de premios no está migrado.')
@@ -164,6 +169,8 @@ def copy_catalog(src, dst, *, project):
                         src.execute(f'SELECT {column_sql} FROM {table}'))
         if missing_check_1:
             dst.execute(f'ALTER TABLE links ADD COLUMN check_1 {LINK_CHECK_1}')
+        if missing_runtime:
+            dst.execute(f'ALTER TABLE movie_metadata ADD COLUMN runtime_minutes {RUNTIME_MINUTES}')
     for kind, name, table, ddl in objects:
         if project and name in LINK_AUDIT_TRIGGERS | LINK_VARIANT_IMDB_TRIGGERS | {LINK_CHECK_1_TRIGGER, LINK_IDENTITY_TRIGGER}:
             continue

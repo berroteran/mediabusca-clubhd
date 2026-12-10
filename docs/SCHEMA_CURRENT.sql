@@ -60,7 +60,7 @@ CREATE TABLE "movie_category"("movie_id" INTEGER NOT NULL,"category_id" INTEGER 
 
 CREATE TABLE "movie_collection"("movie_id" INTEGER PRIMARY KEY,"tmdb_collection_id" INTEGER NOT NULL,"collection_name" TEXT NOT NULL,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
 
-CREATE TABLE "movie_metadata"("movie_id" INTEGER PRIMARY KEY,"original_language" TEXT,"genres" TEXT NOT NULL,"director_names" TEXT NOT NULL,writer_names TEXT,director_credits TEXT,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
+CREATE TABLE "movie_metadata"("movie_id" INTEGER PRIMARY KEY,"original_language" TEXT,"genres" TEXT NOT NULL,"director_names" TEXT NOT NULL,writer_names TEXT,director_credits TEXT,runtime_minutes INTEGER CHECK (runtime_minutes IS NULL OR (typeof(runtime_minutes)='integer' AND runtime_minutes>0)),FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE NO ACTION);
 
 CREATE TABLE "movie_presentation"("movie_id" INTEGER PRIMARY KEY,"poster_url" TEXT,"overview" TEXT,"overview_language" TEXT,FOREIGN KEY("movie_id") REFERENCES "movie"("id") ON UPDATE NO ACTION ON DELETE CASCADE);
 
@@ -82,4 +82,10 @@ CREATE TRIGGER movie_directors_identity_change
 AFTER UPDATE OF tmdb_id ON movie WHEN OLD.tmdb_id IS NOT NEW.tmdb_id
 BEGIN
   UPDATE movie_metadata SET director_credits=NULL WHERE movie_id=NEW.id;
+END;
+
+CREATE TRIGGER movie_runtime_identity_change
+AFTER UPDATE OF imdb_id ON movie WHEN OLD.imdb_id IS NOT NEW.imdb_id
+BEGIN
+  UPDATE movie_metadata SET runtime_minutes=NULL WHERE movie_id=NEW.id;
 END;

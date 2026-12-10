@@ -101,6 +101,14 @@ return (() => {
         item.append(variants);
       }
       else { const link = document.createElement('a'); link.href = movie.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = movie.title; link.title = movie.sourceTitle; item.append(link); if (movie.linkQuality) { const quality = document.createElement('span'); quality.className = 'quality-badge'; quality.textContent = movie.linkQuality; quality.title = 'Calidad declarada por este enlace'; item.append(quality); } if (movie.jellyfinAvailable) { const badge = document.createElement('span'); badge.className = 'jellyfin-badge'; badge.textContent = '✓ La tengo'; badge.title = 'Esta resolución está disponible en mi Biblioteca'; item.append(badge); } }
+      if (!movie.missing && movie.isShort && movie.runtimeMinutes > 0) {
+        const duration = document.createElement('time');
+        duration.className = 'quality-badge short-runtime';
+        duration.dateTime = 'PT' + movie.runtimeMinutes + 'M';
+        duration.title = 'Duración';
+        duration.textContent = movie.runtimeMinutes + ' min';
+        item.append(duration);
+      }
       if (!movie.missing && movie.id) item.append(window.renderMovieAwards(movie.awards));
       list.append(item);
     }

@@ -5,7 +5,7 @@ FIELDS = {'movie': 'id canonical_title release_label release_year imdb_id tmdb_i
 
 FIELDS['movie'] += ' original_title tmdb_rating tmdb_rating_date'
 FIELDS['movie_metadata'] += ' writer_names'
-FIELDS['movie_metadata'] += ' director_credits'
+FIELDS['movie_metadata'] += ' director_credits runtime_minutes'
 FIELDS['movie_award'] += ' award_year ceremony recipients_json source_name source_url'
 FIELDS['links'] += ' check_1'
 
@@ -23,6 +23,7 @@ LINK_PUBLISHED_IDENTITY_FIELDS = {
 LINK_TMDB_FIELDS = ('tmdb_id', 'tmdb_imdb_id', 'tmdb_original_title', 'tmdb_international_title')
 FIELDS['links'] += ' ' + ' '.join(LINK_PUBLISHED_IDENTITY_FIELDS)
 
+RUNTIME_MINUTES = "INTEGER CHECK (runtime_minutes IS NULL OR (typeof(runtime_minutes)='integer' AND runtime_minutes>0))"
 LINK_CHECK_1 = 'INTEGER NOT NULL DEFAULT 0 CHECK (check_1 IN (0,1))'
 LINK_CHECK_1_TRIGGER = 'links_check_1_source_changed'
 LINK_IDENTITY_TRIGGER = 'links_identity_source_changed'
@@ -96,6 +97,8 @@ def validate_schema(connection, *, allow_legacy_check_1=False):
     for table, names in FIELDS.items():
         columns = [r[1] for r in connection.execute('PRAGMA table_info("'+table+'")')]
         expected = names.split()
+        if table == 'movie_metadata' and 'runtime_minutes' not in columns:
+            expected.remove('runtime_minutes')
         if allow_legacy_check_1 and table == 'links' and 'check_1' not in columns:
             expected.remove('check_1')
         if allow_legacy_check_1 and table == 'links' and not set(columns) & LINK_PUBLISHED_IDENTITY_FIELDS.keys():

@@ -102,6 +102,7 @@ VALUES
     ('movie_metadata', 'director_names', 'Lista de nombres de directores que usa el catálogo.'),
     ('movie_metadata', 'writer_names', 'Lista de nombres acreditados en el guion, cuando está disponible.'),
     ('movie_metadata', 'director_credits', 'Detalle estructurado de los créditos de dirección.'),
+    ('movie_metadata', 'runtime_minutes', 'Duración de la obra en minutos. NULL cuando no se ha documentado.'),
     ('movie_presentation', 'movie_id', 'Identificador de la ficha a la que corresponden el póster y la sinopsis.'),
     ('movie_presentation', 'poster_url', 'URL del póster que se muestra en la ficha.'),
     ('movie_presentation', 'overview', 'Texto de la sinopsis de la película.'),
