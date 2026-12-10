@@ -114,12 +114,16 @@
 .movie-detail .main-cast .person-placeholder { width: 3.6rem; height: 3.6rem; }
 .movie-detail .person-placeholder { display: grid; place-items: center; padding: .12rem; overflow: hidden; font-size: .6rem; line-height: 1.1; text-align: center; }
 .detail-imdb { flex-wrap: wrap; }
-.detail-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .6rem; }
-.detail-title { flex: 1 1 24rem; min-width: 0; }
+.detail-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .75rem 1rem; margin-bottom: .6rem; }
 .detail-title h1 { margin: .1rem 0 .35rem; overflow-wrap: anywhere; }
+.detail-title .detail-spanish-title { margin: 0 0 .45rem; font-size: 1.3rem; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .detail-title .detail-original-title { margin: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
 .detail-title-source { margin-top: 1rem; color: var(--muted); font-size: .75rem; }
-.detail-ratings { display: flex; align-items: flex-start; gap: 1rem; flex: 0 0 auto; margin-left: auto; }
+.detail-facts, .detail-ratings { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; }
+.detail-release { display: grid; justify-items: center; gap: .3rem; }
+@media (max-width: 60rem) {
+  .detail-heading { grid-template-columns: minmax(0, 1fr); }
+}
 .detail-rating { display: grid; justify-items: center; gap: .3rem; color: var(--text); text-decoration: none; }
 .rating-label { color: var(--muted); font-size: .7rem; font-weight: 750; letter-spacing: .07em; }
 .rating-number { display: inline-flex; align-items: center; min-height: 3rem; gap: .2rem; font-size: 1.2rem; white-space: nowrap; }

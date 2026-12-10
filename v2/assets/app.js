@@ -507,11 +507,11 @@ window.startCatalogV2 = function() {
     if (disposed || requestedRoute !== route()) return;
     const detail = chunk.movies[id] || {};
     const [spanish, english, imdbOriginal] = imdbTitles?.[movie.imdbId] || [];
-    const titles = [spanish];
-    if (english && spanish?.toLocaleLowerCase('es') !== english.toLocaleLowerCase('en')) titles.push(english);
-    const localizedTitle = titles.filter(Boolean).join(' / ');
-    const heading = localizedTitle ? localizedTitle + ' (' + movie.releaseLabel + ')' : movie.title;
+    const heading = english || spanish || movie.canonicalTitle;
+    const spanishSubtitle = english && spanish && english.toLocaleLowerCase('en') !== spanish.toLocaleLowerCase('es')
+      ? spanish : null;
     const originalTitle = imdbOriginal || movie.originalTitle?.trim();
+    const releaseLabel = movie.releaseLabel?.trim() || movie.year;
     const imdb = movie.imdbId && element('a', {class: 'button detail-external detail-imdb', href: 'https://www.imdb.com/title/' + movie.imdbId + '/', target: '_blank', rel: 'noopener noreferrer'},
       element('span', {class: 'imdb-icon', 'aria-hidden': 'true', text: 'IMDB'}),
       element('span', {text: 'Ver en IMDB'}));
@@ -577,16 +577,21 @@ window.startCatalogV2 = function() {
       element('div', {class: 'detail-body'},
         element('header', {class: 'detail-heading'},
           element('div', {class: 'detail-title'}, element('h1', {text: heading}),
+            spanishSubtitle && element('p', {class: 'detail-spanish-title', text: spanishSubtitle}),
             originalTitle && element('p', {class: 'detail-original-title'}, 'Título original: ',
               element('bdi', {text: originalTitle}))),
-          ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings)),
+          (releaseLabel || ratings.length > 0) && element('div', {class: 'detail-facts'},
+            releaseLabel && element('div', {class: 'detail-release'},
+              element('span', {class: 'rating-label', text: 'Año'}),
+              element('strong', {class: 'rating-number', text: releaseLabel})),
+            ratings.length > 0 && element('div', {class: 'detail-ratings', role: 'group', 'aria-label': 'Calificaciones'}, ...ratings))),
         element('p', {class: 'detail-overview', text: detail.overview || 'Sin sinopsis registrada.'}),
         (imdb || tmdb || trailer) && element('div', {class: 'link-list detail-info-links', role: 'group', 'aria-label': 'Información y tráiler'}, imdb, tmdb, trailer),
         element('section', {class: 'detail-club-options', 'aria-labelledby': 'club-options-heading'},
           element('h2', {id: 'club-options-heading', text: 'Opciones en Club HD'}),
           element('div', {class: 'link-list'}, ...linkButtons(detail.links || []))),
         ...castSections(detail.cast || []),
-        (localizedTitle || imdbOriginal) &&
+        (english || spanish || imdbOriginal) &&
           element('footer', {class: 'detail-title-source'}, 'Information courtesy of ',
           element('a', {href: 'https://www.imdb.com', target: '_blank', rel: 'noopener noreferrer', text: 'IMDb'}),
           '. Used with permission.'))));

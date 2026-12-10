@@ -61,11 +61,13 @@ python -B -m tools.python.metadata.prepare_local_imdb_titles "C:\ruta\title.akas
 El módulo cruza los alias con los IMDb ID identificados del catálogo y genera
 `private/imdb-titles.js`. Busca primero las variantes de Guatemala y México
 para español y la de Estados Unidos para inglés. Ante variantes ambiguas, usa
-otra región con un título identificable. Los títulos faltantes se omiten y la
-ficha conserva el encabezado del catálogo cuando faltan ambos. Para la línea del
-título original se usa el de IMDb si está disponible y el del catálogo en su
-defecto. El archivo privado queda fuera de la exportación compartida y puede
-regenerarse después de actualizar el catálogo.
+otra región con un título identificable. En la ficha, el título internacional
+ocupa el encabezado y el español aparece debajo si es distinto. Si falta el
+internacional se usa el español, y si faltan ambos se usa el título del
+catálogo. Para la línea del título original se usa el de IMDb si está
+disponible y el del catálogo en su defecto. El año figura junto a las
+calificaciones. El archivo privado queda fuera de la exportación compartida y
+puede regenerarse después de actualizar el catálogo.
 
 ## Resultado de la copia del 2026-11-30
 

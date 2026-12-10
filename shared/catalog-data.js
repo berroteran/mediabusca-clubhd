@@ -28,7 +28,7 @@
         LEFT JOIN actor_profile p ON p.tmdb_person_id=c.tmdb_person_id GROUP BY c.tmdb_person_id`),
     ]);
     current(expected);
-    const movies = Object.fromEntries(rows.map(row => [row.id, {id:row.id,title:title(row),year:row.release_year,releaseLabel:row.release_label,
+    const movies = Object.fromEntries(rows.map(row => [row.id, {id:row.id,title:title(row),canonicalTitle:row.canonical_title,year:row.release_year,releaseLabel:row.release_label,
       imdbId:row.imdb_id,tmdbId:row.tmdb_id,matchStatus:row.match_status,imdbRating:row.imdb_rating,originalLanguage:row.original_language,
       originalTitle:row.original_title,tmdbRating:row.tmdb_rating,tmdbRatingDate:row.tmdb_rating_date,
       directors:array(row.director_names),writers:array(row.writer_names),
