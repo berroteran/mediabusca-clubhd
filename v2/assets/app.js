@@ -196,7 +196,8 @@ window.startCatalogV2 = function() {
     crumbs.forEach((crumb, index) => list.append(element('li', {},
       index === crumbs.length - 1 ? element('span', {'aria-current': 'page', text: crumb.text})
         : element('a', {href: crumb.href, text: crumb.text, 'aria-label': index === 0 ? 'Volver al catálogo' : null}))));
-    const showViewNavigation = path !== '/catalogo' && !path.startsWith('/pelicula/');
+    const collectionsListing = path === '/colecciones' && !query().get('id');
+    const showViewNavigation = path !== '/catalogo' && !path.startsWith('/pelicula/') && !collectionsListing;
     viewNavigation.hidden = !showViewNavigation;
     viewNavigation.replaceChildren(...(!showViewNavigation ? []
       : [controls, element('nav', {class: 'breadcrumbs', 'aria-label': 'Ubicación actual'}, list)]));
