@@ -133,14 +133,18 @@ window.startCatalogV2 = function() {
   markEntry();
   function syncHistory() {
     const marker = history.state?.mediaBuscaV2;
-    if (marker?.id === trail.id && trail.entries[marker.index] === route()) {
+    const currentRoute = route();
+    const existingEntry = marker?.id === trail.id && trail.entries[marker.index] === currentRoute;
+    const newEntry = !existingEntry && trail.entries[trail.index] !== currentRoute;
+    if (existingEntry) {
       trail.index = marker.index;
-    } else if (trail.entries[trail.index] !== route()) {
+    } else if (newEntry) {
       trail.entries.splice(trail.index + 1);
-      trail.entries.push(route());
+      trail.entries.push(currentRoute);
       trail.index = trail.entries.length - 1;
     }
     markEntry();
+    return newEntry;
   }
   function replaceRoute(value) {
     trail.entries[trail.index] = value;
@@ -722,7 +726,7 @@ window.startCatalogV2 = function() {
   async function renderDirectors() { const requestedRoute = route(); const groups = await load('directors', 'data/directors.js'); if (disposed || requestedRoute !== route()) return; setView(element('h1', {text: 'Obras cumbre de sus directores'}), element('div', {class: 'collection-list'}, ...groups.map(group => element('article', {class: 'collection-card'}, poster(group.profileImageUrl, 'Retrato de ' + group.director), element('div', {}, element('h3', {text: group.director}), element('div', {class: 'chips'}, ...group.movieIds.map(id => element('a', {class: 'chip', href: '#/pelicula/' + id, text: catalog.movies[id]?.title || String(id)})))))))); }
   async function render() {
     const sequence = ++renderSequence;
-    syncHistory();
+    const newEntry = syncHistory();
     renderNavigation();
     renderLocation();
     root.setAttribute('aria-busy', 'true');
@@ -734,7 +738,10 @@ window.startCatalogV2 = function() {
       if (path === '/catalogo' || !path) renderCatalog();
       else if (path === '/jellyfin') renderJellyfin();
       else if (path === '/actores') await renderActors();
-      else if (path.startsWith('/actor/')) await renderActor(path.slice(7));
+      else if (path.startsWith('/actor/')) {
+        await renderActor(path.slice(7));
+        if (newEntry && !disposed && sequence === renderSequence && requestedRoute === route()) window.scrollTo(0, 0);
+      }
       else if (path.startsWith('/director/')) renderDirector(path.slice(10));
       else if (path === '/colecciones') await renderCollections();
       else if (path === '/directores') await renderDirectors();
