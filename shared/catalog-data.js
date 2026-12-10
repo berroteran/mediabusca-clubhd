@@ -148,6 +148,8 @@
     if(name==='bootstrap')result=await bootstrap();
     else if(name==='manifest')result={movieChunkCount:32};
     else if(name==='collections')result=await collections();
+    else if(name==='packs')result=await query(`SELECT id,link AS url,extracted_title AS title,quality,method
+      FROM links WHERE is_pack=1 ORDER BY id`);
     else if(name==='directors')result=await directors();
     else if(name.startsWith('actors-'))result={actors:(await actors()).filter(a=>initial(a.name)===name.slice(7))};
     else if(/^movies-\d+$/.test(name))result=await movieDetails(Number(name.slice(7)));

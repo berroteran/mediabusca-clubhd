@@ -33,6 +33,11 @@ La categoría **Cortometrajes** de V1 y V2 se deriva de los enlaces con
 corresponda, puntuación, biblioteca y **Género → Documental**. Una película
 documental también puede ser un corto; las dos clasificaciones no se excluyen.
 
+En V2, **Cortos** abre ese filtro desde la barra principal. **Packs** muestra
+una tarjeta por publicación con `is_pack = 1`, con su título y vínculo a
+Club HD. Los títulos identificados se sustentan en el nombre de la publicación
+o en los datos locales que coinciden con ella. Los demás quedan por verificar.
+
 ## Importación y mantenimiento
 
 Las altas nuevas reciben `0` en ambos flags. La actualización de un enlace

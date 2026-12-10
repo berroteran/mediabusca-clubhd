@@ -86,6 +86,11 @@ window.startCatalogV2 = function() {
   }, poster(movie.posterUrl, 'Póster de ' + movie.title));
   const route = () => location.hash.replace(/^#/, '') || '/catalogo';
   const query = () => new URLSearchParams(route().split('?')[1] || '');
+  const shortsRoute = '/catalogo?categoria=SHORT_FILMS';
+  const isShortListing = value => {
+    const [path, search] = value.split('?');
+    return path === '/catalogo' && new URLSearchParams(search).get('categoria') === 'SHORT_FILMS';
+  };
   const navigate = value => { location.hash = value; };
   const category = code => catalog.categories.find(item => item.code === code);
   const setView = (...nodes) => {
@@ -151,15 +156,17 @@ window.startCatalogV2 = function() {
     history.replaceState(history.state, '', '#' + value);
     saveTrail();
   }
-  function lastListing(path) {
+  function lastListing(path, matches = () => true) {
     for (let i = trail.index; i >= 0; --i) {
-      if (trail.entries[i].split('?')[0] === path) return trail.entries[i];
+      const entry = trail.entries[i];
+      if (entry.split('?')[0] === path && matches(entry)) return entry;
     }
     return path;
   }
+  const lastCatalogListing = () => lastListing('/catalogo', entry => !isShortListing(entry));
   function renderLocation() {
     const path = route().split('?')[0];
-    const catalogRoute = lastListing('/catalogo');
+    const catalogRoute = path === '/packs' ? lastCatalogListing() : lastListing('/catalogo');
     const button = (label, text, disabled, action) => element('button', {
       type: 'button', class: 'button', text, title: label, 'aria-label': label, disabled: disabled ? '' : null, onclick: action,
     });
@@ -178,6 +185,7 @@ window.startCatalogV2 = function() {
     }
     else if (path === '/actores') crumbs.push({text: 'Actores · Inicial ' + (query().get('inicial') || 'A')});
     else if (path === '/jellyfin') crumbs.push({text: 'Lo tengo'});
+    else if (path === '/packs') crumbs.push({text: 'Packs'});
     else if (path === '/colecciones') {
       const movieId = query().get('pelicula');
       crumbs.push({text: 'Colecciones', href: '#/colecciones' + (movieId ? '?pelicula=' + encodeURIComponent(movieId) : '')});
@@ -253,8 +261,16 @@ window.startCatalogV2 = function() {
   }
   function renderNavigation() {
     const current = route();
+    const shorts = isShortListing(current);
     const item = (label, href, active) => element('a', {class: 'nav-link ' + (active ? 'active' : ''), href, text: label, 'aria-current': active ? 'page' : null});
-    nav.replaceChildren(item('Catálogo', '#' + lastListing('/catalogo'), current.startsWith('/catalogo') || current.startsWith('/pelicula/') || current.startsWith('/director/')), item('Lo tengo', '#/jellyfin', current.startsWith('/jellyfin')), item('Actores', '#' + lastListing('/actores'), current.startsWith('/actor')), item('Colecciones', '#/colecciones', current.startsWith('/colecciones')), item('Obras cumbre', '#/directores', current.startsWith('/directores')));
+    nav.replaceChildren(
+      item('Catálogo', '#' + lastCatalogListing(), (current.startsWith('/catalogo') && !shorts) || current.startsWith('/pelicula/') || current.startsWith('/director/')),
+      item('Cortos', '#' + shortsRoute, shorts),
+      item('Packs', '#/packs', current.split('?')[0] === '/packs'),
+      item('Lo tengo', '#/jellyfin', current.startsWith('/jellyfin')),
+      item('Actores', '#' + lastListing('/actores'), current.startsWith('/actor')),
+      item('Colecciones', '#/colecciones', current.startsWith('/colecciones')),
+      item('Obras cumbre', '#/directores', current.startsWith('/directores')));
   }
   function filterLabel(label, input, defaultValue = '') {
     const active = input.value !== defaultValue && input.value !== '';
@@ -659,6 +675,56 @@ window.startCatalogV2 = function() {
     setView(element('h1', {text: 'Lo tengo (' + format.format(available.length) + ' películas)'}), pager('inicio'),
       element('div', {class: 'grid movie-grid'}, ...available.slice(page * 48, (page + 1) * 48).map(movie => movieCard(movie))), pager('final'));
   }
+  // Review against the saved publication title or URL, using local collection members
+  // only when the published years and count match. Pixar's titles come from the
+  // overview of movie 3862, which lists the shorts in the linked second volume.
+  const packContents = {
+    1807: {description: 'Segundo volumen de cortometrajes de Pixar.', titles: [
+      'Tu amiga la rata', 'Presto', 'BURN-E', 'Parcialmente nublado', 'La misión especial de Dug', 'George y A.J.',
+      'Día y noche', 'Vacaciones en Hawái', 'Air Mate', 'Pequeño gran Buzz', 'Mate viaja en el tiempo', 'La luna',
+    ]},
+    2539: {description: 'Dos especiales animados navideños.', titles: ['Prep & Landing', 'Prep & Landing: Naughty vs. Nice']},
+    25150: {description: 'Duología de comedia criminal.', titles: ['Horrible Bosses (2011)', 'Horrible Bosses 2 (2014)']},
+    29510: {description: 'Trilogía estadounidense de terror de The Ring.', titles: ['The Ring (2002)', 'The Ring Two (2005)', 'Rings (2017)']},
+    29522: {description: 'Dos comedias sobre la mafia.', titles: ['Analyze This (1999)', 'Analyze That (2002)']},
+    30616: {description: 'Trilogía de terror de I Spit on Your Grave.', titles: [
+      'I Spit on Your Grave (2010)', 'I Spit on Your Grave 2 (2013)', 'I Spit on Your Grave III: Vengeance Is Mine (2015)',
+    ]},
+  };
+  function packDescription(title) {
+    const count = title.match(/\b(\d+)\s+(?:movies|películas)\b/i);
+    if (count) return 'El título indica ' + format.format(Number(count[1])) + ' películas.';
+    if (/\b(?:short films?|cortos|cortometrajes)\b/i.test(title)) return 'Recopilación de cortometrajes.';
+    if (/\b(?:duología|duology)\b/i.test(title)) return 'Publicación anunciada como duología.';
+    if (/\b(?:trilogía|trilogy)\b/i.test(title)) return 'Publicación anunciada como trilogía.';
+    if (/\bsaga\b/i.test(title)) return 'Películas agrupadas de una saga.';
+    return '';
+  }
+  async function renderPacks() {
+    const requestedRoute = route();
+    const packs = await load('packs');
+    if (disposed || requestedRoute !== route()) return;
+    const cards = [...packs].sort((a, b) => collator.compare(a.title, b.title)).map(pack => {
+      const threadId = pack.url.match(/^https?:\/\/(?:www\.)?club-hd\.com\/threads\/(?:[^/?#]+\.)?(\d+)(?:[/?#]|$)/i)?.[1];
+      const content = packContents[threadId];
+      const description = content?.description || packDescription(pack.title || '');
+      const details = content ? element('details', {},
+        element('summary', {text: 'Títulos identificados (' + format.format(content.titles.length) + ')'}),
+        element('ul', {}, ...content.titles.map(title => element('li', {text: title}))))
+        : description && element('small', {class: 'muted', text: 'Títulos por verificar'});
+      const formatLabel = [pack.quality, pack.method].filter(Boolean).join(' · ');
+      const title = pack.title || 'Pack de Club HD';
+      return element('article', {class: 'pack-card'},
+        element('h2', {text: title}),
+        element('p', {class: 'muted', text: description || 'Contenido por verificar'}),
+        details,
+        element('div', {class: 'pack-actions'},
+          element('a', {class: 'button secondary', ...clubDestination(pack), text: 'Abrir en Club HD', 'aria-label': 'Abrir ' + title + ' en Club HD'}),
+          formatLabel && element('span', {class: 'muted', text: formatLabel})));
+    });
+    setView(element('h1', {text: 'Packs (' + format.format(packs.length) + ')'}),
+      cards.length ? element('div', {class: 'pack-list'}, ...cards) : element('p', {class: 'empty', text: 'No hay packs registrados.'}));
+  }
   async function renderCollections() {
     const requestedRoute = route();
     const collections = await getCollections();
@@ -735,8 +801,15 @@ window.startCatalogV2 = function() {
       await getCollections();
       if (disposed || sequence !== renderSequence) return;
       const path = route().split('?')[0];
-      if (path === '/catalogo' || !path) renderCatalog();
+      if (path === '/catalogo' || !path) {
+        renderCatalog();
+        if (newEntry && isShortListing(requestedRoute)) window.scrollTo(0, 0);
+      }
       else if (path === '/jellyfin') renderJellyfin();
+      else if (path === '/packs') {
+        await renderPacks();
+        if (newEntry && !disposed && sequence === renderSequence && requestedRoute === route()) window.scrollTo(0, 0);
+      }
       else if (path === '/actores') await renderActors();
       else if (path.startsWith('/actor/')) {
         await renderActor(path.slice(7));
