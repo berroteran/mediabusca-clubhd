@@ -98,7 +98,8 @@
       ].sort((a,b)=>a.position-b.position),
       formatReview:pending.filter(m=>m.collection_key===c.collection_key&&m.review_kind==='FORMAT').map(pendingValue)});
     }
-    return result.sort((a,b)=>collator.compare(a.name,b.name));
+    return result.filter(collection => collection.members.length >= 2)
+      .sort((a,b)=>collator.compare(a.name,b.name));
   }
   async function directors() {
     await bootstrap();

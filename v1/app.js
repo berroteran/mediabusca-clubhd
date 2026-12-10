@@ -43,7 +43,7 @@ return (() => {
   let selectedInitial = '';
   let activeIndex = 0;
   let selectedActorInitial = '';
-  let currentRoute = {view: 'category', category: 'ALL', actor: '', collection: '', single: false,
+  let currentRoute = {view: 'category', category: 'ALL', actor: '', collection: '',
     order: 'alphabetical', direction: 'asc', collectionOrder: 'year', actorDirection: 'asc', limit: 300};
   const option = (value, text) => { const node = document.createElement('option'); node.value = value; node.textContent = text; return node; };
   const qualityOrder = ['2160p / 4K', '2K', '1440p', '1080p', '1080i', '720p', 'SD (≤576p)', 'DVD'];
@@ -202,11 +202,9 @@ return (() => {
     for (const [key, text] of [['alphabetical', 'Alfabético'], ['year', 'Año']]) { const button = document.createElement('button'); button.type = 'button'; button.className = 'sort-button'; button.textContent = text; button.setAttribute('aria-pressed', String(key === order)); button.addEventListener('click', () => navigate({collectionOrder: key})); controls.append(button); }
     return controls;
   };
-  const renderSingleCollectionsForLanguage = (category, singleCollections, order = 'year') => { const collections = sortedCollectionsForLanguage(visibleCollections(singleCollections), order), heading = document.createElement('h2'), back = document.createElement('button'), list = document.createElement('ul'); heading.textContent = 'Colecciones de 1 película (' + countFormatter.format(collections.length) + ')'; back.type = 'button'; back.className = 'back-button'; back.textContent = '← Colecciones'; back.addEventListener('click', () => navigate({view: 'collections', single: false, collection: ''})); list.className = 'collection-list'; collections.forEach(collection => list.append(collectionButtonForLanguage(collection))); panel.replaceChildren(heading, back, list); };
   const renderCollectionsForLanguage = (category, order = 'year') => {
     const visible = sortedCollectionsForLanguage(visibleCollections(category.collections), order);
     const editorial = visible.filter(collection => collection.editorial), sagas = visible.filter(collection => !collection.editorial);
-    const multiple = sagas.filter(collection => collection.movies.length > 1), single = sagas.filter(collection => collection.movies.length === 1);
     const heading = document.createElement('h2'), list = document.createElement('ul');
     heading.textContent = category.name + ' (' + countFormatter.format(visible.length) + ' colecciones)'; list.className = 'collection-list';
     const nodes = [heading, collectionSortControls(category, order)];
@@ -216,8 +214,7 @@ return (() => {
       nodes.push(title, selections);
       const sagasTitle = document.createElement('h3'); sagasTitle.className = 'collection-section-title'; sagasTitle.textContent = 'Sagas'; nodes.push(sagasTitle);
     }
-    multiple.forEach(collection => list.append(collectionButtonForLanguage(collection)));
-    if (single.length) { const item = document.createElement('li'), button = document.createElement('button'); button.type = 'button'; button.className = 'collection-button'; button.textContent = 'Colecciones de 1 película (' + countFormatter.format(single.length) + ')'; button.addEventListener('click', () => navigate({view: 'collections', single: true})); item.append(button); list.append(item); }
+    sagas.forEach(collection => list.append(collectionButtonForLanguage(collection)));
     nodes.push(list); panel.replaceChildren(...nodes);
   };
   const actorInitialForLanguage = actor => titleInitialForLanguage(actor.name);
@@ -290,7 +287,7 @@ return (() => {
   };
   const collectionCategory = categories.find(category => category.collections);
   const initials = ['', '#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'];
-  const defaultRoute = () => ({view: 'category', category: 'ALL', actor: '', collection: '', single: false,
+  const defaultRoute = () => ({view: 'category', category: 'ALL', actor: '', collection: '',
     order: 'alphabetical', direction: 'asc', collectionOrder: 'year', actorDirection: 'asc', limit: 300});
   function categoryRoute(index) {
     const category = categories[index];
@@ -301,7 +298,7 @@ return (() => {
     let path = currentRoute.category === 'ALL' ? '/catalogo' : '/categoria/' + encodeURIComponent(currentRoute.category);
     if (currentRoute.view === 'actors') path = '/actores';
     else if (currentRoute.view === 'actor') path = '/actor/' + encodeURIComponent(currentRoute.actor);
-    else if (currentRoute.view === 'collections') path = '/colecciones' + (currentRoute.single ? '/unicas' : '');
+    else if (currentRoute.view === 'collections') path = '/colecciones';
     else if (currentRoute.view === 'collection') path = '/coleccion/' + encodeURIComponent(currentRoute.collection);
     const params = new URLSearchParams();
     for (const [name, value] of [['calidad', selectedQuality], ['genero', selectedGenre], ['imdb', selectedImdbRating],
@@ -313,7 +310,6 @@ return (() => {
     if (currentRoute.collectionOrder !== 'year') params.set('ordenColecciones', currentRoute.collectionOrder);
     if (currentRoute.actorDirection !== 'asc') params.set('sentidoActores', currentRoute.actorDirection);
     if (currentRoute.limit !== 300) params.set('limite', currentRoute.limit);
-    if (currentRoute.view === 'collection' && currentRoute.single) params.set('grupo', 'unicas');
     return '#' + path + (params.size ? '?' + params : '');
   }
   function navigate(patch = {}, filters = {}) {
@@ -347,7 +343,6 @@ return (() => {
     } else if ((parts[0] === 'colecciones' || parts[0] === 'coleccion') && collectionCategory) {
       currentRoute.category = collectionCategory.code;
       currentRoute.view = 'collections';
-      currentRoute.single = parts[1] === 'unicas' || params.get('grupo') === 'unicas';
       if (parts[0] === 'coleccion' && collectionCategory.collections.some(collection => String(collection.id) === parts[1])) {
         currentRoute.view = 'collection'; currentRoute.collection = parts[1];
       }
@@ -377,9 +372,6 @@ return (() => {
     else if (currentRoute.view === 'collection') {
       const collection = category.collections.find(item => String(item.id) === currentRoute.collection);
       openCollectionForLanguage(prepareCollection(collection), () => navigate({view: 'collections', collection: ''}));
-    } else if (currentRoute.view === 'collections' && currentRoute.single) {
-      const single = visibleCollections(category.collections).filter(collection => !collection.editorial && collection.movies.length === 1);
-      renderSingleCollectionsForLanguage(category, single, currentRoute.collectionOrder);
     } else if (currentRoute.view === 'collections') renderCollectionsForLanguage(category, currentRoute.collectionOrder);
     else if (category.directorGroups) renderDirectorsForLanguage(category);
     else if (category.code === 'ALL') renderAllForLanguage(category, currentRoute.order, currentRoute.direction);
