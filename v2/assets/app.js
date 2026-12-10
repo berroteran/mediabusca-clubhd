@@ -466,11 +466,16 @@ window.startCatalogV2 = function() {
     for (const member of members) {
       // Las primeras ocho posiciones de los créditos son el reparto principal.
       const {castOrder} = member;
-      const group = Number.isInteger(castOrder) && castOrder >= 0 && castOrder < 8 ? principal : remaining;
-      const label = member.character ? member.name + ' — ' + member.character : member.name;
+      const isPrincipal = Number.isInteger(castOrder) && castOrder >= 0 && castOrder < 8;
+      const group = isPrincipal ? principal : remaining;
+      const character = member.character?.trim();
+      const credit = isPrincipal
+        ? element('span', {class: 'main-cast-credit'},
+          element('strong', {text: member.name}),
+          character && element('span', {class: 'main-cast-character', text: character}))
+        : element('span', {text: member.character ? member.name + ' — ' + member.character : member.name});
       group.push(element('a', {class: 'person-card', href: '#/actor/' + member.actorId},
-        poster(member.profileImageUrl, 'Retrato de ' + member.name, 'person'),
-        element('span', {text: label})));
+        poster(member.profileImageUrl, 'Retrato de ' + member.name, 'person'), credit));
     }
 
     return [
