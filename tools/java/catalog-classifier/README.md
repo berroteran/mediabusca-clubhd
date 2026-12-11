@@ -148,9 +148,13 @@ y el embebido compartido por V1 y V2. Las bases de trabajo y las credenciales
 permanecen locales; solo se distribuye la exportación autorizada.
 
 ```powershell
-java -jar $jar sync-jellyfin --db ../data/catalog.sqlite --url http://peliculas.home.arpa --parent-id <id-de-coleccion> --token-file ..\Jellyfin-token.txt
-java -jar $jar export-html --db ../data/catalog.sqlite --output ..\clasificacion-peliculas.html
+# Desde la raíz del repositorio:
+.\Actualizar-Datos.bat sync-jellyfin --url <URL> --parent-id <ID> --token-file private\Jellyfin-token.txt
+.\Actualizar-Datos.bat publish-interface
 ```
+
+El [procedimiento de sincronización](../../../docs/JELLYFIN_SYNC.md) detalla
+el respaldo, el ensayo, la publicación y la verificación separada de V1/V2.
 
 El token se lee localmente desde el archivo indicado; no se guarda en SQLite, no se incluye en el HTML y no debe añadirse al repositorio.
 

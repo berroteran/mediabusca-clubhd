@@ -17,6 +17,10 @@ copia específica, ejecuta `python -B -m tools.python.catalog.catalog_work --ini
 La inicialización conserva cualquier intermedia existente y deja intactas la
 proyección y su embebido. La primera publicación puede crear el SQLite local.
 
+Para actualizar las marcas de biblioteca, seguir el
+[procedimiento de sincronización Jellyfin](JELLYFIN_SYNC.md): una instantánea
+compartida, con validación de V1 por enlace/resolución y de V2 por película.
+
 La interfaz se regenera explícitamente después de
 revisar el resultado:
 

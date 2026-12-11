@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -49,6 +50,11 @@ class JellyfinClientTest {
         AtomicReference<String> query = new AtomicReference<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/Items", exchange -> {
+            if (!"MediaBrowser Token=\"test-token\"".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
             query.set(exchange.getRequestURI().getRawQuery());
             byte[] response = """
                     {"TotalRecordCount":1,"Items":[{"Id":"movie","Name":"Example","ProductionYear":2000,
@@ -62,8 +68,29 @@ class JellyfinClientTest {
         try {
             var movies = new JellyfinClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-token").movies("library");
             assertTrue(query.get().contains("MediaSources,MediaStreams"));
+            assertTrue(query.get().contains("CollapseBoxSetItems=false"));
+            assertFalse(query.get().contains("test-token"));
             assertEquals(100, movies.getFirst().tmdbId());
             assertEquals(List.of("1080p"), movies.getFirst().qualities());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void rejectsCollapsedCollectionsInsteadOfReplacingMoviesWithBoxSets() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/Items", exchange -> {
+            byte[] response = """
+                    {"TotalRecordCount":1,"Items":[{"Id":"collection","Name":"Example Collection","Type":"BoxSet"}]}
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, response.length);
+            try (var output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        try {
+            assertThrows(IOException.class, () -> new JellyfinClient(
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "test-token").movies("library"));
         } finally {
             server.stop(0);
         }

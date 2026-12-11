@@ -35,12 +35,14 @@ public final class JellyfinClient {
         List<JellyfinMovieInput> values = new ArrayList<>();
         int start = 0, total = Integer.MAX_VALUE;
         while (start < total) {
-            String query = "Items?ParentId=" + encode(parentId) + "&IncludeItemTypes=Movie&Recursive=true"
+            String query = "Items?ParentId=" + encode(parentId) + "&IncludeItemTypes=Movie&Recursive=true&CollapseBoxSetItems=false"
                     + "&Fields=ProviderIds,Path,ProductionYear,MediaSources,MediaStreams&StartIndex=" + start + "&Limit=100";
             JsonNode page = get(query);
             total = page.path("TotalRecordCount").asInt(0);
             int before = values.size();
             for (JsonNode item : page.path("Items")) {
+                if (item.hasNonNull("Type") && !"Movie".equals(item.path("Type").asText()))
+                    throw new IOException("Jellyfin devolvió un elemento que no es una película; no se reemplazará la instantánea.");
                 String id = item.path("Id").asText();
                 String title = item.path("Name").asText();
                 if (id.isBlank() || title.isBlank()) continue;
@@ -81,7 +83,7 @@ public final class JellyfinClient {
     }
 
     private JsonNode get(String pathAndQuery) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(pathAndQuery)).header("X-Emby-Token", token)
+        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(pathAndQuery)).header("Authorization", "MediaBrowser Token=\"" + token + "\"")
                 .header("Accept", "application/json").timeout(Duration.ofSeconds(30)).GET().build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() / 100 != 2) throw new IOException("Jellyfin respondió HTTP " + response.statusCode());
