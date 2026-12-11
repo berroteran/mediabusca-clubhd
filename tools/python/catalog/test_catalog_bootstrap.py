@@ -7,8 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from tools.python.catalog import catalog_work as work
-from tools.python.catalog.export_embedded_catalog import build_export, read_embedded
+from tools.python.catalog.export_embedded_catalog import build_export, read_embedded, read_embedded_with_pending_index
 from tools.python.common.paths import ROOT
+from tools.python.common.single_database import LINK_AUDIT_FIELDS
 
 
 class BootstrapCatalogTest(unittest.TestCase):
@@ -67,6 +68,41 @@ class BootstrapCatalogTest(unittest.TestCase):
         self.assertEqual(read_embedded(self.asset), before)
         self.assertEqual(legacy.read_bytes(), before)
         self.assertFalse(self.intermediate.exists())
+
+    def test_publication_refreshes_pending_imdb_index_from_movie_links(self):
+        work.bootstrap(self.intermediate, seed=self.seed)
+        with closing(sqlite3.connect(self.intermediate)) as db, db:
+            columns = {row[1] for row in db.execute('PRAGMA table_info(links)')}
+            for name, declaration in LINK_AUDIT_FIELDS.items():
+                if name not in columns:
+                    db.execute(f'ALTER TABLE links ADD COLUMN {name} {declaration}')
+            db.executemany("""INSERT INTO links(id,link,extracted_title,release_year,content_type,is_pack,imdb_id)
+                               VALUES(?,?,?,?,?,?,?)""", [
+                (1, 'variant', 'Película - A', 2000, 'MOVIE', 0, None),
+                (2, 'corroborated', 'Pelicula A', 2000, 'MOVIE', 0, None),
+                (3, 'other-film', 'Película A', 2001, 'MOVIE', 0, 'invalid'),
+                (4, 'series', 'Película A', 2001, 'SERIES', 0, 'tt1234567'),
+                (5, 'pack', 'Colección', 2000, 'MOVIE', 1, None),
+            ])
+            db.execute("UPDATE links SET forum_imdb_id='tt1234567' WHERE id=2")
+            db.execute('UPDATE links SET check_1=1 WHERE id=2')
+        work.publish(self.intermediate)
+        data, index = read_embedded_with_pending_index(self.asset)
+        self.assertEqual(data, self.database.read_bytes())
+        self.assertEqual(index, [
+            dict(linkId=1, groupId=1, corroboratedVariant=True),
+            dict(linkId=3, groupId=3, corroboratedVariant=False),
+        ])
+
+        with closing(sqlite3.connect(self.intermediate)) as db, db:
+            db.execute("UPDATE links SET imdb_id='tt1234567' WHERE id=1")
+            db.execute("UPDATE links SET content_type='SERIES' WHERE id=3")
+            db.execute("""INSERT INTO links(id,link,extracted_title,release_year,content_type)
+                          VALUES(6,'new','Película nueva',2001,'MOVIE')""")
+        work.publish(self.intermediate)
+        data, index = read_embedded_with_pending_index(self.asset)
+        self.assertEqual(data, self.database.read_bytes())
+        self.assertEqual(index, [dict(linkId=6, groupId=6, corroboratedVariant=False)])
 
     def publish_with_asset_failure(self):
         copy = work.shutil.copyfileobj

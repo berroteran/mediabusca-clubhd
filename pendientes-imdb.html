@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pendientes de IMDb · Catalogo Club-HD</title>
+  <link rel="stylesheet" href="assets/statistics/statistics.css">
+  <link rel="stylesheet" href="assets/imdb-pending/imdb-pending.css">
+  <script src="shared/vendor/sqlite-runtime.js" defer></script>
+  <script src="shared/sqlite-worker.js" defer></script>
+  <script src="shared/catalog-embedded.js" defer></script>
+  <script src="shared/database.js" defer></script>
+  <script src="assets/imdb-pending/imdb-pending.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-content">
+      <a class="brand" href="index.html">Catalogo <strong>Club-HD</strong></a>
+      <nav aria-label="Catálogo">
+        <a href="v1/index.html">Abrir V1</a>
+        <a href="v2/index.html">Abrir V2</a>
+        <a href="estadisticas.html">Estadísticas</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" aria-labelledby="page-title">
+    <h1 id="page-title">Pendientes de IMDb</h1>
+    <p id="pending-status" class="notice" role="status">Abriendo el catálogo publicado…</p>
+    <div class="table-scroll pending-table" id="pending-table" role="region" aria-label="Tabla de hilos pendientes" tabindex="0" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Enlace del foro</th>
+            <th scope="col">Nombre extraído</th>
+            <th scope="col">Año del foro</th>
+            <th scope="col">IMDb de referencia</th>
+            <th scope="col">Observación</th>
+            <th scope="col">Enlace a IMDb</th>
+          </tr>
+        </thead>
+        <tbody id="pending-rows"></tbody>
+      </table>
+    </div>
+    <noscript><p class="notice">Activá JavaScript para abrir la tabla desde el catálogo.</p></noscript>
+  </main>
+</body>
+</html>

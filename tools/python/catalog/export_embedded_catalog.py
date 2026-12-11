@@ -10,13 +10,13 @@ import os
 from pathlib import Path
 import tempfile
 import sqlite3
-from tools.python.common.protection import require_work_target
+from tools.python.common.protection import EMBEDDED_CATALOG, require_work_target
 from tools.python.common.paths import PROJECT_NAME
 from tools.python.common.single_database import DATABASE, ROOT, validate_schema
 
 
 
-def build_export(source, *, file_name=None):
+def build_export(source, *, file_name=None, pending_imdb=None, reuse_published_index=False):
     if not source.is_file():
         raise ValueError(f'Source does not exist: {source}')
     connection = sqlite3.connect(source.as_uri()+'?mode=ro', uri=True)
@@ -42,14 +42,24 @@ def build_export(source, *, file_name=None):
     metadata = dict(format='sqlite-gzip-base64', name=PROJECT_NAME if name.name == DATABASE.name else name.stem,
                     fileName=name.name, databaseBytes=len(database),
                     gzipBytes=len(compressed), sha256=digest)
-    script = ('/* Shared catalog export. Regenerate with python -m tools.python.catalog.export_embedded_catalog. */\n'
+    dataset = dict(**metadata, chunks=chunks)
+    if reuse_published_index:
+        pending_imdb = pending_index_for_copy(database)
+    if pending_imdb is not None:
+        dataset['pendingImdb'] = pending_imdb
+    script = ('/* Shared catalog export. Regenerate with Actualizar-Datos.bat publish-interface. */\n'
               'window.MediaBuscaEmbeddedCatalog=Object.freeze('
-              + json.dumps(dict(**metadata, chunks=chunks), ensure_ascii=True, separators=(',', ':'))
+              + json.dumps(dataset, ensure_ascii=True, separators=(',', ':'))
               + ');\n')
     return script, dict(**metadata, base64Bytes=len(encoded), roundtripSha256=digest)
 
 
 def read_embedded(source):
+    raw, _ = read_embedded_with_pending_index(source)
+    return raw
+
+
+def read_embedded_with_pending_index(source):
     prefix = 'window.MediaBuscaEmbeddedCatalog=Object.freeze('
     _, marker, content = source.read_text(encoding='ascii').partition(prefix)
     if not marker or not content.strip().endswith(');'):
@@ -63,7 +73,15 @@ def read_embedded(source):
     raw = gzip.decompress(packed)
     if len(raw) != data['databaseBytes'] or hashlib.sha256(raw).hexdigest() != data['sha256']:
         raise ValueError('El catálogo embebido no coincide con sus metadatos.')
-    return raw
+    return raw, data.get('pendingImdb')
+
+
+def pending_index_for_copy(database):
+    try:
+        raw, pending = read_embedded_with_pending_index(EMBEDDED_CATALOG)
+    except (EOFError, OSError, ValueError, KeyError, TypeError):
+        return None
+    return pending if raw == database else None
 
 
 def main():
@@ -82,7 +100,7 @@ def main():
     if source == output:
         parser.error('Source and output must be different files.')
     try:
-        script, metadata = build_export(source)
+        script, metadata = build_export(source, reuse_published_index=True)
     except ValueError as exc:
         parser.error(str(exc))
     scratch = args.scratch_dir.absolute() if args.scratch_dir else Path(os.environ['LOCALAPPDATA']) / 'Codex/scratch/club-hd-embedded-catalog-20261130'

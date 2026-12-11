@@ -1,0 +1,11 @@
+#page-title { margin-bottom: 18px; }
+.pending-table table { min-width: 820px; }
+.pending-table th, .pending-table td {
+  vertical-align: top;
+  text-align: left;
+  line-height: 1.45;
+}
+.pending-table thead th { text-align: left; white-space: nowrap; }
+.pending-table tbody th { width: 25%; overflow-wrap: anywhere; }
+.pending-table a { color: var(--accent); white-space: nowrap; }
+.pending-table small { display: block; color: var(--muted); }

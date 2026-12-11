@@ -1,12 +1,13 @@
 """Build the browser catalog from the private maintenance database."""
 import argparse
 from contextlib import closing
-from collections import Counter
+from collections import Counter, defaultdict
 import gzip
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import sys
@@ -15,12 +16,13 @@ import tempfile
 sys.dont_write_bytecode = True
 from tools.python.common.protection import require_work_target
 from tools.python.common.paths import LEGACY_INTERFACE_DATABASE
-from tools.python.catalog.export_embedded_catalog import build_export, read_embedded
+from tools.python.catalog.export_embedded_catalog import build_export, read_embedded, read_embedded_with_pending_index
 from tools.python.common.single_database import (
     DATABASE, FIELDS, LINK_AUDIT_FIELDS, LINK_AUDIT_TRIGGERS, LINK_BASE_FIELDS, LINK_CHECK_1, LINK_CHECK_1_TRIGGER,
     LINK_IDENTITY_TRIGGER, LINK_PUBLISHED_IDENTITY_FIELDS, LINK_TMDB_FIELDS, LINK_VARIANT_IMDB_FIELDS,
     LINK_VARIANT_IMDB_TRIGGERS, ROOT, RUNTIME_MINUTES, WORK_DATABASE, install_link_check_1_trigger, validate_schema,
 )
+from tools.python.common.titles import normalize_title
 
 EMBEDDED = ROOT / 'shared/catalog-embedded.js'
 COLUMN_DESCRIPTIONS = ROOT / 'docs/COLUMN_DESCRIPTIONS.sql'
@@ -315,6 +317,26 @@ def bootstrap(work=WORK_DATABASE, seed=None):
     return target
 
 
+def pending_imdb_index(source, projected):
+    if 'content_type' not in {row[1] for row in source.execute('PRAGMA table_info(links)')}:
+        return None
+    movie_links = {row[0] for row in source.execute("SELECT id FROM links WHERE content_type='MOVIE'")}
+    groups = defaultdict(list)
+    for link_id, title, year, imdb in projected.execute(
+        'SELECT id, extracted_title, release_year, imdb_id FROM links WHERE is_pack=0 ORDER BY id'
+    ):
+        if link_id in movie_links:
+            title_key = normalize_title(title)
+            group_key = (title_key, year) if title_key and isinstance(year, int) and year > 0 else (link_id,)
+            groups[group_key].append((link_id, bool(re.fullmatch(r'tt[0-9]+', imdb or ''))))
+    pending = []
+    for group in groups.values():
+        corroborated_variant = any(corroborated for _, corroborated in group)
+        pending.extend(dict(linkId=link_id, groupId=group[0][0], corroboratedVariant=corroborated_variant)
+                       for link_id, corroborated in group if not corroborated)
+    return sorted(pending, key=lambda item: item['linkId'])
+
+
 def project(work, output):
     if work.resolve() == output.resolve() or output.exists():
         raise ValueError('La proyección requiere una ruta nueva.')
@@ -332,8 +354,10 @@ def project(work, output):
         if expected != documented or len(descriptions) != len(expected):
             raise ValueError('El diccionario de columnas contiene descripciones faltantes, sobrantes o duplicadas.')
         verify(dst)
+        pending = pending_imdb_index(src, dst)
         dst.commit()
         dst.execute('VACUUM')
+    return pending
 
 
 def digest(path):
@@ -375,7 +399,7 @@ def publish(work, *, expected=None, rename_only=False):
                 raise FileExistsError(f'La proyección con el nombre nuevo ya existe: {DATABASE}')
             check_publish_target(EMBEDDED)
             expected = (None, digest(EMBEDDED)) if expected is None else expected
-            published = read_embedded(EMBEDDED)
+            published, pending = read_embedded_with_pending_index(EMBEDDED)
             legacy = DATABASE.with_name(LEGACY_INTERFACE_DATABASE.name)
             if legacy.exists():
                 check_publish_target(legacy)
@@ -383,8 +407,8 @@ def publish(work, *, expected=None, rename_only=False):
                     raise ValueError('La base anterior y el catálogo embebido difieren.')
             projected.write_bytes(published)
         else:
-            project(work, projected)
-        script, metadata = build_export(projected, file_name=DATABASE.name)
+            pending = project(work, projected)
+        script, metadata = build_export(projected, file_name=DATABASE.name, pending_imdb=pending)
         asset = folder / EMBEDDED.name
         asset.write_text(script, encoding='ascii', newline='\n')
         pairs = [(projected, DATABASE), (asset, EMBEDDED)]
